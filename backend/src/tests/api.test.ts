@@ -658,6 +658,7 @@ describe('legacy data migration', { skip: !uri ? 'TEST_MONGODB_URI not set' : fa
     assert.equal(prep1.shortName, 'تمهيدي أول');
     const student = await db.collection('students').findOne({ centerId });
     assert.equal(student!.track, 'preparatory');
+    assert.equal(student!.studentCode, '0001');
     await mongoose.disconnect();
   });
 });

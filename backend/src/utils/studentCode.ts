@@ -66,8 +66,9 @@ export async function assignMissingStudentCodes(): Promise<void> {
       if (seq > 9999) {
         throw new Error('اكتمل ترقيم الطالبات في هذا المركز');
       }
-      student.studentCode = formatStudentCode(seq);
-      await student.save();
+      const studentCode = formatStudentCode(seq);
+      await Student.updateOne({ _id: student._id }, { $set: { studentCode } });
+      student.studentCode = studentCode;
     }
     if (seq > 0) {
       await Center.updateOne({ _id: centerId }, { $max: { studentCodeSeq: seq } });
