@@ -1,7 +1,7 @@
 import { centerDateParts, zonedDateTimeToUtc } from '../utils/timezone';
 
-/** نوع الفصل: تمهيدي / مطور مرتبطان بمستوى، والدورة عامة */
-export const CLASS_TRACKS = ['preparatory', 'mutor', 'courses'] as const;
+/** نوع الفصل: تمهيدي / مطور / دعوة مرتبطة بمستوى، والدورة عامة */
+export const CLASS_TRACKS = ['preparatory', 'mutor', 'dawa', 'courses'] as const;
 export type ClassTrack = (typeof CLASS_TRACKS)[number];
 
 export function isClassTrack(value: unknown): value is ClassTrack {
@@ -11,8 +11,13 @@ export function isClassTrack(value: unknown): value is ClassTrack {
 export const CLASS_TRACK_LABELS_AR: Record<ClassTrack, string> = {
   preparatory: 'تمهيدي',
   mutor: 'مطور',
+  dawa: 'دعوة',
   courses: 'دورة',
 };
+
+export function classTrackRequiresLevel(track: ClassTrack): track is Exclude<ClassTrack, 'courses'> {
+  return track === 'preparatory' || track === 'mutor' || track === 'dawa';
+}
 
 export const WEEKDAY_LABELS_AR = [
   'الأحد',

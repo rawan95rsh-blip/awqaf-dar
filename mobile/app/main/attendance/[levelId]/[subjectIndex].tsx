@@ -30,6 +30,7 @@ import {
 import { fetchLevelById, fetchLevelStudents, levelQueryKeys } from "@/src/api/levels";
 import { studentQueryKeys } from "@/src/api/students";
 import { SUBJECT_NAMES, subjectName } from "@/src/constants/domain";
+import { classOffersQueryKeys, listClassOffers } from "@/src/api/classOffers";
 import type { AttendanceStatus } from "@/src/types/attendance";
 import { addDays, formatWeekday } from "@/src/utils/format";
 
@@ -44,7 +45,7 @@ export default function AttendanceScreen() {
   const params = useLocalSearchParams<{ levelId: string; subjectIndex: string; date?: string; returnTo?: string }>();
   const levelId = params.levelId ?? "";
   const parsed = Number.parseInt(params.subjectIndex ?? "0", 10);
-  const subjectIdx = Number.isInteger(parsed) && parsed >= 0 && parsed < SUBJECT_NAMES.length ? parsed : 0;
+  const subjectIdx = Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
   const backHref = (
     typeof params.returnTo === "string" && params.returnTo.startsWith("/")
       ? params.returnTo
@@ -74,6 +75,11 @@ export default function AttendanceScreen() {
     queryKey: attendanceQueryKeys.sheet(levelId, subjectIdx, dateKey),
     queryFn: () => fetchAttendance(levelId, subjectIdx, dateKey),
     enabled: !!levelId,
+  });
+  const offersQuery = useQuery({
+    queryKey: classOffersQueryKeys.list({ levelId }),
+    queryFn: () => listClassOffers({ levelId }),
+    enabled: !!levelId && subjectIdx >= SUBJECT_NAMES.length,
   });
 
   // تهيئة المسودة مرة واحدة لكل تاريخ (لا تُمسح تعديلات المشرفة عند إعادة الجلب في الخلفية)
@@ -188,7 +194,10 @@ export default function AttendanceScreen() {
   };
 
   const level = levelQuery.data;
-  const name = subjectName(subjectIdx);
+  const name =
+    subjectIdx < SUBJECT_NAMES.length
+      ? subjectName(subjectIdx)
+      : (offersQuery.data ?? []).find((offer) => offer.subjectIndex === subjectIdx)?.subjectName || subjectName(subjectIdx);
   const loadError = levelQuery.error ?? studentsQuery.error ?? sheetQuery.error;
 
   const listHeader = (

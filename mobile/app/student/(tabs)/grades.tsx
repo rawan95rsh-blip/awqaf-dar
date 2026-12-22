@@ -143,6 +143,7 @@ export default function StudentGradesScreen() {
               <SubjectGradeCard
                 key={`${g.levelId}-${g.subjectIndex}`}
                 subjectIndex={g.subjectIndex}
+                subjectName={g.subjectName}
                 total={g.total}
                 label={g.label}
                 breakdown={g.breakdown}
@@ -192,6 +193,7 @@ export default function StudentGradesScreen() {
               <SubjectGradeCard
                 key={`${g.levelId}-${g.subjectIndex}`}
                 subjectIndex={g.subjectIndex}
+                subjectName={g.subjectName}
                 total={g.total}
                 label={g.label}
                 breakdown={g.breakdown}

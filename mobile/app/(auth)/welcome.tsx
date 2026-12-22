@@ -50,9 +50,6 @@ export default function WelcomeScreen() {
         <Text variant="display" align="center">
           دور القرآن الكريم
         </Text>
-        <Text variant="bodyLarge" color="textSecondary" align="center" style={styles.tagline}>
-          رحلتكِ مع كتاب الله في مكان واحد — التسجيل، الجدول، الحضور والدرجات.
-        </Text>
         <View style={styles.features}>
           {FEATURES.map((f) => (
             <View key={f.label} style={styles.feature}>
@@ -68,12 +65,26 @@ export default function WelcomeScreen() {
       </Animated.View>
 
       <View style={styles.actions}>
-        <Button size="lg" fullWidth onPress={() => router.push("/(auth)/login" as Href)}>
-          تسجيل الدخول
+        <Button
+          size="lg"
+          fullWidth
+          icon="card-account-details-outline"
+          onPress={() => router.push("/(auth)/login?method=civil" as Href)}
+        >
+          دخول الطالبة
         </Button>
         <Button
           size="lg"
           variant="secondary"
+          fullWidth
+          icon="phone-outline"
+          onPress={() => router.push("/(auth)/login?method=phone" as Href)}
+        >
+          دخول إدارة المركز
+        </Button>
+        <Button
+          size="lg"
+          variant="ghost"
           fullWidth
           icon="account-plus-outline"
           onPress={() => router.push("/(auth)/register-student" as Href)}
@@ -120,7 +131,6 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   eyebrow: { marginTop: space[4] },
-  tagline: { maxWidth: 320, marginTop: space[1] },
   features: { flexDirection: "row", gap: space[3], marginTop: space[6] },
   feature: { alignItems: "center", gap: space[2], width: 96 },
   featureIcon: {

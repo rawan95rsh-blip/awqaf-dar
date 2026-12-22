@@ -39,11 +39,12 @@ import {
   PASSWORD_HINT,
   STUDENT_TYPE_OPTIONS,
   TRACK_LABELS,
-  TRACK_OPTIONS,
   academicLevelLabel,
+  levelFieldLabel,
   nationalityLabel,
   occupationLabel,
   trackRequiresLevel,
+  tracksForCenter,
   validateCivilId,
   validatePassword,
   type DocumentKind,
@@ -131,7 +132,7 @@ export default function RegisterStudentScreen() {
 
   const levelsQuery = useQuery({
     queryKey: ["center-levels", form.centerId],
-    queryFn: () => fetchLevelsByCenter(form.centerId!),
+    queryFn: () => fetchLevelsByCenter(form.centerId!, undefined, { activatedOnly: true }),
     enabled: !!form.centerId,
   });
 
@@ -142,6 +143,10 @@ export default function RegisterStudentScreen() {
   });
 
   const selectedCenter = (centersQuery.data ?? []).find((c) => c.id === form.centerId) ?? null;
+  const trackOptions = useMemo(
+    () => tracksForCenter(selectedCenter?.specializations),
+    [selectedCenter?.specializations]
+  );
   const levelOptions = useMemo(
     () =>
       (levelsQuery.data ?? [])
@@ -235,8 +240,8 @@ export default function RegisterStudentScreen() {
     return (
       <Screen
         footer={
-          <Button fullWidth size="lg" onPress={() => router.replace("/(auth)/login" as Href)}>
-            العودة لتسجيل الدخول
+          <Button fullWidth size="lg" onPress={() => router.replace("/(auth)/login?method=civil" as Href)}>
+            دخول الطالبة
           </Button>
         }
       >
@@ -462,6 +467,10 @@ export default function RegisterStudentScreen() {
                 set("centerId", id);
                 set("levelId", null);
                 set("courseIds", []);
+                const nextCenter = (centersQuery.data ?? []).find((c) => c.id === id);
+                if (form.track === "dawa" && !(nextCenter?.specializations ?? []).includes("dawa")) {
+                  set("track", null);
+                }
               }}
               placeholder={centersQuery.isLoading ? "جاري تحميل المراكز…" : "اختاري المركز"}
               disabled={centersQuery.isLoading}
@@ -483,7 +492,7 @@ export default function RegisterStudentScreen() {
             <ChoiceCards
               label="مسار الانضمام"
               required
-              options={TRACK_OPTIONS}
+              options={trackOptions}
               value={form.track}
               onChange={(v) => {
                 set("track", v);
@@ -494,13 +503,14 @@ export default function RegisterStudentScreen() {
 
             {trackRequiresLevel(form.track) ? (
               <SelectField
-                label={form.track === "preparatory" ? "مستوى التمهيدي" : "مستوى المطور"}
+                label={levelFieldLabel(form.track)}
                 required
                 options={levelOptions}
                 value={form.levelId}
                 onChange={(v) => set("levelId", v)}
                 disabled={!form.centerId || levelsQuery.isLoading}
                 placeholder={!form.centerId ? "اختاري المركز أولاً" : "اختاري المستوى"}
+                emptyText="لا يوجد مستوى مفعّل للتسجيل في هذا المسار"
                 error={errors.levelId}
               />
             ) : null}

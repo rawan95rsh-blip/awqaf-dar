@@ -411,7 +411,7 @@ export default function StudentProfileScreen() {
             grades.map((g, i) => (
               <ListItem
                 key={`${g.levelId}-${g.subjectIndex}`}
-                title={subjectName(g.subjectIndex)}
+                title={g.subjectName?.trim() || subjectName(g.subjectIndex)}
                 subtitle={`حضور ${g.breakdown.attendance} · قصير ${g.breakdown.shortExam} · مشاركة ${g.breakdown.participation} · نهائي ${g.breakdown.final}`}
                 trailing={
                   <View style={styles.gradeTrail}>

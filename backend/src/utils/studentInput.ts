@@ -13,7 +13,7 @@ import {
   type StudentType,
 } from '../constants/registration';
 import { isStudentGender, type StudentGender } from '../constants/genderAudience';
-import { isStudentTrack, trackRequiresLevel, type StudentTrack } from '../constants/tracks';
+import { isStudentTrack, levelChoiceError, trackRequiresLevel, type StudentTrack } from '../constants/tracks';
 import { Level } from '../models/Level';
 import { Course } from '../models/Course';
 import { DOCUMENT_KINDS, type DocumentKind } from '../models/shared';
@@ -104,7 +104,7 @@ export function parseStudentInput(
 
   if (!partial || has('track')) {
     if (!isStudentTrack(body.track)) {
-      return fail('مسار الانضمام مطلوب — تمهيدي أو مطور أو دورات أو أخرى');
+      return fail('مسار الانضمام مطلوب — تمهيدي أو مطور أو دعوة أو دورات أو أخرى');
     }
     out.track = body.track;
     out.trackNote = optionalTrimmed(body.trackNote, 200) ?? '';
@@ -174,7 +174,8 @@ export async function resolvePlacement(
   centerId: mongoose.Types.ObjectId,
   track: StudentTrack,
   levelId: string | null | undefined,
-  courseIds: string[] | undefined
+  courseIds: string[] | undefined,
+  options: { requireActivated?: boolean } = {}
 ): Promise<
   Result<{ levelId: mongoose.Types.ObjectId | null; courseIds: mongoose.Types.ObjectId[] }>
 > {
@@ -182,12 +183,15 @@ export async function resolvePlacement(
 
   if (trackRequiresLevel(track)) {
     if (!levelId || !mongoose.isValidObjectId(levelId)) {
-      return fail(track === 'preparatory' ? 'اختاري مستوى التمهيدي' : 'اختاري مستوى المطور');
+      return fail(levelChoiceError(track));
     }
     const level = await Level.findOne({ _id: levelId, centerId }).lean();
     if (!level) return fail('المستوى غير موجود في هذا المركز');
     if ((level.track ?? 'mutor') !== track) {
       return fail('المستوى المختار لا يتبع مسار الانضمام');
+    }
+    if (options.requireActivated && level.openForRegistration !== true) {
+      return fail('هذا المستوى غير مفعّل للتسجيل');
     }
     levelObjectId = level._id;
   } else if (levelId && mongoose.isValidObjectId(levelId)) {

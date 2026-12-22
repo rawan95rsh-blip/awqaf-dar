@@ -68,6 +68,37 @@ export async function createClassOffer(
   }
 }
 
+export async function updateClassOfferSchedule(
+  id: string,
+  payload: { weekday: number | null; startTime: string; endTime: string; teacherName: string }
+): Promise<ClassOfferItem> {
+  try {
+    const response = await apiClient.patch<ApiSuccess<ClassOfferItem>>(`/api/class-offers/${id}`, payload);
+    const data = response.data.data;
+    if (!data?.id) throw new Error("استجابة غير صالحة من الخادم");
+    return data;
+  } catch (err) {
+    throw new Error(getApiErrorMessage(err));
+  }
+}
+
+export async function swapClassOfferSchedules(
+  firstId: string,
+  secondId: string
+): Promise<{ first: ClassOfferItem; second: ClassOfferItem }> {
+  try {
+    const response = await apiClient.post<ApiSuccess<{ first: ClassOfferItem; second: ClassOfferItem }>>(
+      "/api/class-offers/swap",
+      { firstId, secondId }
+    );
+    const data = response.data.data;
+    if (!data?.first?.id || !data?.second?.id) throw new Error("استجابة غير صالحة من الخادم");
+    return data;
+  } catch (err) {
+    throw new Error(getApiErrorMessage(err));
+  }
+}
+
 export async function deleteClassOffer(
   id: string
 ): Promise<{ id: string; message: string }> {

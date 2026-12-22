@@ -21,8 +21,7 @@ export default function SubjectScreen() {
   const params = useLocalSearchParams<{ levelId: string; subjectIndex: string }>();
   const levelId = params.levelId ?? "";
   const parsed = Number.parseInt(params.subjectIndex ?? "0", 10);
-  const subjectIdx = Number.isInteger(parsed) && parsed >= 0 && parsed < SUBJECT_NAMES.length ? parsed : 0;
-  const name = subjectName(subjectIdx);
+  const subjectIdx = Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
   const router = useRouter();
   const today = formatAttendanceDate();
   const [menuOffer, setMenuOffer] = useState<ClassOfferItem | null>(null);
@@ -60,9 +59,11 @@ export default function SubjectScreen() {
     () =>
       (offersQuery.data ?? [])
         .filter((o) => o.subjectIndex === subjectIdx)
-        .sort((a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime)),
+        .sort((a, b) => (a.weekday ?? 99) - (b.weekday ?? 99) || a.startTime.localeCompare(b.startTime)),
     [offersQuery.data, subjectIdx]
   );
+  const name =
+    subjectIdx < SUBJECT_NAMES.length ? subjectName(subjectIdx) : offers[0]?.subjectName || subjectName(subjectIdx);
   const teachers = Array.from(new Set(offers.map((o) => o.teacherName)));
 
   const takenToday = todayQuery.data?.records.length ?? 0;

@@ -72,6 +72,43 @@ export async function verifyCenter(data: VerifyCenterRequest): Promise<LoginResp
   }
 }
 
+export interface PasswordResetIdentity {
+  phone?: string;
+  countryCode?: string;
+  idNumber?: string;
+}
+
+export async function requestPasswordReset(data: PasswordResetIdentity): Promise<{ message: string }> {
+  try {
+    const response = await apiClient.post<ApiSuccess<{ message: string }>>('/api/auth/forgot-password', data);
+    return { message: response.data.data?.message || 'إن كان الحساب موجوداً، سيصلكِ رمز من 6 أرقام على هاتف الحساب.' };
+  } catch (err) {
+    throw new Error(getApiErrorMessage(err));
+  }
+}
+
+export async function verifyPasswordResetCode(
+  data: PasswordResetIdentity & { code: string }
+): Promise<{ message: string }> {
+  try {
+    const response = await apiClient.post<ApiSuccess<{ message: string }>>('/api/auth/verify-reset-code', data);
+    return { message: response.data.data?.message || 'الرمز صحيح' };
+  } catch (err) {
+    throw new Error(getApiErrorMessage(err));
+  }
+}
+
+export async function resetPassword(
+  data: PasswordResetIdentity & { code: string; newPassword: string }
+): Promise<{ message: string }> {
+  try {
+    const response = await apiClient.post<ApiSuccess<{ message: string }>>('/api/auth/reset-password', data);
+    return { message: response.data.data?.message || 'تم تغيير كلمة المرور. يمكنكِ الدخول الآن.' };
+  } catch (err) {
+    throw new Error(getApiErrorMessage(err));
+  }
+}
+
 export async function resendCenterCode(phone: string): Promise<{ message: string; devCode?: string }> {
   try {
     const response = await apiClient.post<ApiSuccess<{ message: string; devCode?: string }>>(

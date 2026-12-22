@@ -26,6 +26,7 @@ import {
   PASSWORD_HINT,
   STUDENT_TYPE_OPTIONS,
   TRACK_OPTIONS,
+  levelFieldLabel,
   trackRequiresLevel,
   type DocumentKind,
   type Gender,
@@ -285,7 +286,9 @@ export default function StudentForm({ form, mode, centerId, existingDocuments, s
         <ChoiceCards
           label="المسار"
           required
-          options={TRACK_OPTIONS}
+          options={TRACK_OPTIONS.filter(
+            (option) => option.id !== "dawa" || (levelsQuery.data ?? []).some((level) => level.track === "dawa")
+          )}
           value={values.track}
           onChange={(track) => {
             set("track", track);
@@ -297,7 +300,7 @@ export default function StudentForm({ form, mode, centerId, existingDocuments, s
         />
         {trackRequiresLevel(values.track) ? (
           <SelectField
-            label={values.track === "preparatory" ? "مستوى التمهيدي" : "مستوى المطور"}
+            label={levelFieldLabel(values.track)}
             required
             options={levelOptions}
             value={values.levelId}

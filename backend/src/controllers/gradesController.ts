@@ -9,6 +9,8 @@ import { isValidSubjectIndex } from '../constants/subjects';
 import { Grade } from '../models/Grade';
 import { Level } from '../models/Level';
 import { Student } from '../models/Student';
+import { ClassOffer } from '../models/ClassOffer';
+import { SUBJECT_COUNT } from '../constants/subjects';
 import { sendError, sendSuccess } from '../utils/response';
 import { canAccessStudentRecord } from '../utils/studentAccess';
 import {
@@ -282,11 +284,28 @@ export async function getStudentGrades(req: Request, res: Response): Promise<voi
       .sort({ subjectIndex: 1 })
       .lean();
 
+    const customIndexes = grades
+      .map((grade) => grade.subjectIndex)
+      .filter((subjectIndex) => subjectIndex >= SUBJECT_COUNT);
+    const customOffers =
+      customIndexes.length === 0
+        ? []
+        : await ClassOffer.find({
+            centerId: req.user.centerId,
+            subjectIndex: { $in: customIndexes },
+          })
+            .select('levelId subjectIndex subjectName')
+            .lean();
+    const customNames = new Map(
+      customOffers.map((offer) => [`${offer.levelId?.toString() ?? ''}:${offer.subjectIndex}`, offer.subjectName])
+    );
+
     sendSuccess(res, {
       studentId: student._id.toString(),
       levelId: student.levelId ? student.levelId.toString() : null,
       grades: grades.map((grade) => ({
         subjectIndex: grade.subjectIndex,
+        subjectName: customNames.get(`${grade.levelId.toString()}:${grade.subjectIndex}`),
         levelId: grade.levelId.toString(),
         breakdown: grade.breakdown,
         total: grade.total,

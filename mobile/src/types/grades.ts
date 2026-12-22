@@ -39,6 +39,7 @@ export interface StudentGradesResponse {
   levelId: string;
   grades: Array<{
     subjectIndex: number;
+    subjectName?: string;
     levelId: string;
     breakdown: GradeBreakdown;
     total: number;

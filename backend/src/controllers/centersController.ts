@@ -18,7 +18,7 @@ export async function getPublicCenters(req: Request, res: Response): Promise<voi
     }
 
     const centers = await Center.find({ status: 'active', ...audienceFilter })
-      .select('nameAr addressText city genderAudience')
+      .select('nameAr addressText city genderAudience specializations')
       .sort({ nameAr: 1 })
       .lean();
 
@@ -30,6 +30,7 @@ export async function getPublicCenters(req: Request, res: Response): Promise<voi
         addressText: center.addressText ?? '',
         city: center.city ?? '',
         genderAudience: center.genderAudience ?? 'female',
+        specializations: center.specializations ?? [],
       }))
     );
   } catch (err) {

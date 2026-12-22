@@ -4,6 +4,7 @@ import {
   getLevelById,
   getLevelsByCenter,
   getLevelStudents,
+  updateLevelRegistration,
 } from '../controllers/levelsController';
 import { authenticate, authorize } from '../middleware/authenticate';
 
@@ -17,6 +18,7 @@ router.get(
   authorize('center_admin'),
   getLevelStudents
 );
+router.patch('/:id', authenticate, authorize('center_admin'), updateLevelRegistration);
 router.get('/:id', authenticate, authorize('center_admin'), getLevelById);
 
 export default router;

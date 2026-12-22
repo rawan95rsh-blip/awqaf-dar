@@ -10,6 +10,7 @@ export interface PublicCenter {
   addressText: string;
   city: string;
   genderAudience: Gender;
+  specializations?: string[];
 }
 
 export { fetchLevelsByCenter };

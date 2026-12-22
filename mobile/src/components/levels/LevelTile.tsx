@@ -38,6 +38,9 @@ export default function LevelTile({ level, onPress }: { level: LevelListItem; on
           {studentsCountLabel(count)}
         </Text>
       </View>
+      <Text variant="caption" color={level.openForRegistration ? "primary" : "textMuted"} numberOfLines={1}>
+        {level.openForRegistration ? "مفعّل للتسجيل" : "غير مفعّل للتسجيل"}
+      </Text>
     </Pressable>
   );
 }

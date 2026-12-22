@@ -17,13 +17,18 @@ export default function ClassOfferCard({
   onMenu: () => void;
 }) {
   const hasNext = !!offer.nextSessionId;
+  const scheduled = offer.weekday != null && !!offer.startTime && !!offer.endTime;
+  const scheduleLabel = scheduled
+    ? `${WEEKDAYS[offer.weekday!]} · ${timeRangeLabel(offer.startTime, offer.endTime)}`
+    : "بدون موعد";
+  const teacherLabel = offer.teacherName.trim() || "بدون معلمة";
   return (
     <Pressable
       onPress={onPress}
       onLongPress={onMenu}
       delayLongPress={350}
       accessibilityRole="button"
-      accessibilityLabel={`${offer.subjectName}، ${WEEKDAYS[offer.weekday]} ${timeRangeLabel(offer.startTime, offer.endTime)}، ${offer.teacherName}`}
+      accessibilityLabel={`${offer.subjectName}، ${scheduleLabel}، ${teacherLabel}`}
       accessibilityHint={hasNext ? "يفتح الحصة القادمة. اضغطي مطولاً لخيارات أكثر" : "اضغطي مطولاً لخيارات الفصل"}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
@@ -44,13 +49,13 @@ export default function ClassOfferCard({
         <View style={styles.metaRow}>
           <MaterialCommunityIcons name="calendar-clock-outline" size={14} color={colors.textSecondary} />
           <Text variant="caption" color="textSecondary" tabular numberOfLines={1}>
-            {`${WEEKDAYS[offer.weekday]} · ${timeRangeLabel(offer.startTime, offer.endTime)}`}
+            {scheduleLabel}
           </Text>
         </View>
         <View style={styles.metaRow}>
           <MaterialCommunityIcons name="account-tie-outline" size={14} color={colors.textSecondary} />
           <Text variant="caption" color="textSecondary" numberOfLines={1}>
-            {offer.teacherName}
+            {teacherLabel}
           </Text>
         </View>
       </View>

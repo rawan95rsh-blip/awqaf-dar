@@ -53,7 +53,12 @@ function pngBlob(): Blob {
   return new Blob([bytes], { type: 'image/png' });
 }
 
-async function registerCenter(name: string, phone: string, gender: 'female' | 'male' = 'female') {
+async function registerCenter(
+  name: string,
+  phone: string,
+  gender: 'female' | 'male' = 'female',
+  specializations: string[] = ['mutor']
+) {
   const reg = await api('POST', '/api/auth/register-center', {
     body: {
       phone,
@@ -61,7 +66,7 @@ async function registerCenter(name: string, phone: string, gender: 'female' | 'm
       password: '123456',
       centerName: name,
       supervisorName: 'مشرفة',
-      specializations: ['mutor'],
+      specializations,
     },
   });
   assert.equal(reg.status, 201, JSON.stringify(reg.body));
@@ -101,13 +106,197 @@ describe('awqaf-dar API', { skip: !uri ? 'TEST_MONGODB_URI not set' : false }, (
   });
 
   it('creates 6 preparatory + 8 mutor levels for a new center', async () => {
-    const res = await api('GET', `/api/levels?centerId=${centerA.centerId}`);
+    const res = await api('GET', `/api/levels?centerId=${centerA.centerId}`, { token: centerA.token });
     assert.equal(res.status, 200);
     levels = res.body.data;
     assert.equal(levels.filter((l) => l.track === 'preparatory').length, 6);
     assert.equal(levels.filter((l) => l.track === 'mutor').length, 8);
+    assert.equal(levels.filter((l) => l.track === 'dawa').length, 0);
     assert.equal(levels[0].shortName, 'تمهيدي أول');
     assert.equal(levels[5].shortName, 'تمهيدي سادس');
+    assert.equal(levels.every((l) => l.openForRegistration === false), true);
+
+    const publicList = await api('GET', `/api/levels?centerId=${centerA.centerId}`);
+    assert.equal(publicList.status, 200);
+    assert.equal(publicList.body.data.length, 0);
+  });
+
+  it('creates dawa 1-4 only for a center with dawa specialty, closed for registration', async () => {
+    const dawaCenter = await registerCenter('مركز الدعوة', '53333333', 'female', ['dawa', 'mutor']);
+    const supervisor = await api('GET', `/api/levels?centerId=${dawaCenter.centerId}`, { token: dawaCenter.token });
+    assert.equal(supervisor.status, 200);
+    const dawaLevels = supervisor.body.data.filter((l: Json) => l.track === 'dawa');
+    assert.equal(dawaLevels.length, 4);
+    assert.deepEqual(
+      dawaLevels.map((l: Json) => l.shortName),
+      ['دعوة ١', 'دعوة ٢', 'دعوة ٣', 'دعوة ٤']
+    );
+    assert.equal(dawaLevels.every((l: Json) => l.openForRegistration === false), true);
+
+    const publicBefore = await api('GET', `/api/levels?centerId=${dawaCenter.centerId}&track=dawa`);
+    assert.equal(publicBefore.body.data.length, 0);
+
+    const opened = await api('PATCH', `/api/levels/${dawaLevels[0].id}`, {
+      token: dawaCenter.token,
+      body: { openForRegistration: true },
+    });
+    assert.equal(opened.status, 200, JSON.stringify(opened.body));
+    assert.equal(opened.body.data.openForRegistration, true);
+
+    const publicAfter = await api('GET', `/api/levels?centerId=${dawaCenter.centerId}&track=dawa`);
+    assert.equal(publicAfter.body.data.length, 1);
+    assert.equal(publicAfter.body.data[0].shortName, 'دعوة ١');
+
+    const centers = await api('GET', '/api/centers/public');
+    const listed = centers.body.data.find((c: Json) => c.id === dawaCenter.centerId);
+    assert.ok(listed.specializations.includes('dawa'));
+  });
+
+  it('rejects public registration for a level that is not activated', async () => {
+    const prep6 = levels.find((l) => l.track === 'preparatory' && l.order === 6)!;
+    const form = new FormData();
+    form.set('fullName', 'طالبة غير مفعّلة');
+    form.set('idNumber', '290010100099');
+    form.set('gender', 'female');
+    form.set('nationality', 'KW');
+    form.set('academicLevel', 'none');
+    form.set('track', 'preparatory');
+    form.set('phone', '61234999');
+    form.set('countryCode', '965');
+    form.set('password', '123456');
+    form.set('dob', '1990-01-01');
+    form.set('centerId', centerA.centerId);
+    form.set('levelId', prep6.id);
+    form.set('occupation', 'employee');
+    form.set('studentType', 'new');
+    form.set('homeAddress', JSON.stringify({ area: 'السالمية' }));
+    form.set('civilId', pngBlob(), 'civil.png');
+    form.set('photo', pngBlob(), 'photo.png');
+    const rejected = await api('POST', '/api/registration-requests', { form });
+    assert.equal(rejected.status, 400);
+    assert.match(rejected.body.error, /غير مفعّل/);
+  });
+
+  it('resets supervisor and student passwords with a one-time 6-digit code', async () => {
+    const unknown = await api('POST', '/api/auth/forgot-password', {
+      body: { phone: '59999999', countryCode: '965' },
+    });
+    assert.equal(unknown.status, 200, JSON.stringify(unknown.body));
+    assert.equal(unknown.body.data.code, undefined);
+    assert.doesNotMatch(JSON.stringify(unknown.body), /\d{6}/);
+
+    const requested = await api('POST', '/api/auth/forgot-password', {
+      body: { phone: '51111111', countryCode: '965' },
+    });
+    assert.equal(requested.status, 200, JSON.stringify(requested.body));
+    assert.equal(requested.body.data.code, undefined);
+    assert.doesNotMatch(JSON.stringify(requested.body), /"code"/);
+
+    const tooSoon = await api('POST', '/api/auth/forgot-password', {
+      body: { phone: '51111111', countryCode: '965' },
+    });
+    assert.equal(tooSoon.status, 429);
+
+    const stored = await mongoose.connection.db!.collection('passwordresetcodes').findOne(
+      { identifier: '96551111111', usedAt: null },
+      { sort: { createdAt: -1 } }
+    );
+    assert.ok(stored?.code);
+    assert.match(String(stored!.code), /^\d{6}$/);
+    assert.notEqual(String(stored!.code), '7890');
+
+    const centerCodeRejected = await api('POST', '/api/auth/verify-reset-code', {
+      body: { phone: '51111111', countryCode: '965', code: '7890' },
+    });
+    assert.equal(centerCodeRejected.status, 400);
+
+    const verified = await api('POST', '/api/auth/verify-reset-code', {
+      body: { phone: '51111111', countryCode: '965', code: stored!.code },
+    });
+    assert.equal(verified.status, 200, JSON.stringify(verified.body));
+
+    const weak = await api('POST', '/api/auth/reset-password', {
+      body: { phone: '51111111', countryCode: '965', code: stored!.code, newPassword: '12ab' },
+    });
+    assert.equal(weak.status, 400);
+
+    const reset = await api('POST', '/api/auth/reset-password', {
+      body: { phone: '51111111', countryCode: '965', code: stored!.code, newPassword: '654321' },
+    });
+    assert.equal(reset.status, 200, JSON.stringify(reset.body));
+
+    const reused = await api('POST', '/api/auth/reset-password', {
+      body: { phone: '51111111', countryCode: '965', code: stored!.code, newPassword: '111111' },
+    });
+    assert.equal(reused.status, 400);
+
+    const oldLogin = await api('POST', '/api/auth/login', {
+      body: { phone: '51111111', countryCode: '965', password: '123456' },
+    });
+    assert.equal(oldLogin.status, 401);
+    const newLogin = await api('POST', '/api/auth/login', {
+      body: { phone: '51111111', countryCode: '965', password: '654321' },
+    });
+    assert.equal(newLogin.status, 200, JSON.stringify(newLogin.body));
+    centerA.token = newLogin.body.data.token;
+
+    const restore = await api('PUT', '/api/account/password', {
+      token: centerA.token,
+      body: { currentPassword: '654321', newPassword: '123456' },
+    });
+    assert.equal(restore.status, 200, JSON.stringify(restore.body));
+    const restoredLogin = await api('POST', '/api/auth/login', {
+      body: { phone: '51111111', countryCode: '965', password: '123456' },
+    });
+    assert.equal(restoredLogin.status, 200);
+    centerA.token = restoredLogin.body.data.token;
+
+    const mutor1 = levels.find((l) => l.track === 'mutor' && l.order === 1)!;
+    const created = await api('POST', '/api/students', {
+      token: centerA.token,
+      body: {
+        fullName: 'طالبة استعادة',
+        idNumber: '290010100077',
+        gender: 'female',
+        nationality: 'KW',
+        academicLevel: 'university',
+        track: 'mutor',
+        phone: '61230077',
+        countryCode: '965',
+        password: '123456',
+        dob: '1998-01-01',
+        levelId: mutor1.id,
+      },
+    });
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+
+    await mongoose.connection.db!.collection('passwordresetcodes').updateMany(
+      { identifier: '290010100077' },
+      { $set: { createdAt: new Date(Date.now() - 3 * 60 * 1000) } }
+    );
+    const studentReq = await api('POST', '/api/auth/forgot-password', {
+      body: { idNumber: '290010100077' },
+    });
+    assert.equal(studentReq.status, 200, JSON.stringify(studentReq.body));
+    const studentCode = await mongoose.connection.db!.collection('passwordresetcodes').findOne(
+      { identifier: '290010100077', usedAt: null },
+      { sort: { createdAt: -1 } }
+    );
+    assert.ok(studentCode?.code);
+    const studentReset = await api('POST', '/api/auth/reset-password', {
+      body: { idNumber: '290010100077', code: studentCode!.code, newPassword: '222222' },
+    });
+    assert.equal(studentReset.status, 200, JSON.stringify(studentReset.body));
+    const studentLogin = await api('POST', '/api/auth/login', {
+      body: { idNumber: '290010100077', password: '222222' },
+    });
+    assert.equal(studentLogin.status, 200, JSON.stringify(studentLogin.body));
+
+    const extra = await mongoose.connection.db!.collection('students').findOne({ idNumber: '290010100077' });
+    if (extra) {
+      await mongoose.connection.db!.collection('users').deleteMany({ studentId: extra._id });
+      await mongoose.connection.db!.collection('students').deleteOne({ _id: extra._id });
+    }
   });
 
   it('rejects Saudi-style 10 digit phone as Kuwaiti and accepts 8 digits', async () => {
@@ -122,6 +311,13 @@ describe('awqaf-dar API', { skip: !uri ? 'TEST_MONGODB_URI not set' : false }, (
   });
 
   it('requires documents and new fields on student registration', async () => {
+    const prep6 = levels.find((l) => l.track === 'preparatory' && l.order === 6)!;
+    const activate = await api('PATCH', `/api/levels/${prep6.id}`, {
+      token: centerA.token,
+      body: { openForRegistration: true },
+    });
+    assert.equal(activate.status, 200, JSON.stringify(activate.body));
+
     const form = new FormData();
     form.set('fullName', 'طالبة الاختبار');
     form.set('idNumber', '290010100011');
@@ -134,7 +330,7 @@ describe('awqaf-dar API', { skip: !uri ? 'TEST_MONGODB_URI not set' : false }, (
     form.set('password', '123456');
     form.set('dob', '1990-01-01');
     form.set('centerId', centerA.centerId);
-    form.set('levelId', levels.find((l) => l.track === 'preparatory' && l.order === 6)!.id);
+    form.set('levelId', prep6.id);
     form.set('occupation', 'employee');
     form.set('studentType', 'new');
     form.set('homeAddress', JSON.stringify({ area: 'السالمية', block: '5' }));
@@ -226,6 +422,11 @@ describe('awqaf-dar API', { skip: !uri ? 'TEST_MONGODB_URI not set' : false }, (
 
   it('builds a recurring weekly schedule from class offers', async () => {
     const mutor1 = levels.find((l) => l.track === 'mutor' && l.order === 1)!;
+    const activateMutor = await api('PATCH', `/api/levels/${mutor1.id}`, {
+      token: centerA.token,
+      body: { openForRegistration: true },
+    });
+    assert.equal(activateMutor.status, 200, JSON.stringify(activateMutor.body));
     const offer = await api('POST', '/api/class-offers', {
       token: centerA.token,
       body: {

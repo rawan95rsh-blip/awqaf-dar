@@ -11,8 +11,10 @@ import {
 } from '../utils/studentFormat';
 import { getStudentsStatsMap } from '../utils/studentStats';
 import { ACTIVE_STUDENT_FILTER } from '../utils/studentActive';
-import { isLevelTrack } from '../constants/tracks';
+import { isLevelTrack, isValidLevelOrder } from '../constants/tracks';
 import { optionalTrimmed, paramId } from '../utils/validation';
+import { User } from '../models/User';
+import { verifyToken } from '../utils/token';
 
 type LevelLean = {
   _id: mongoose.Types.ObjectId;
@@ -21,6 +23,7 @@ type LevelLean = {
   order: number;
   track?: string | null;
   centerId: mongoose.Types.ObjectId;
+  openForRegistration?: boolean | null;
 };
 
 function formatLevel(level: LevelLean, studentCount: number) {
@@ -32,10 +35,28 @@ function formatLevel(level: LevelLean, studentCount: number) {
     track: level.track ?? 'mutor',
     centerId: level.centerId.toString(),
     studentCount,
+    openForRegistration: level.openForRegistration === true,
   };
 }
 
-const TRACK_SORT: Record<string, number> = { preparatory: 0, mutor: 1 };
+const TRACK_SORT: Record<string, number> = { preparatory: 0, dawa: 1, mutor: 2 };
+
+async function isCenterAdminFor(req: Request, centerId: string): Promise<boolean> {
+  const header = req.headers.authorization;
+  if (!header?.startsWith('Bearer ')) return false;
+  try {
+    const payload = verifyToken(header.slice(7));
+    const user = await User.findById(payload.userId).select('role centerId isActive').lean();
+    return Boolean(
+      user?.isActive &&
+        user.role === 'center_admin' &&
+        user.centerId &&
+        user.centerId.toString() === centerId
+    );
+  } catch {
+    return false;
+  }
+}
 
 function sortLevels<T extends { track?: string | null; order: number }>(levels: T[]): T[] {
   return [...levels].sort(
@@ -92,8 +113,15 @@ export async function getLevelsByCenter(req: Request, res: Response): Promise<vo
       filter.track = track;
     }
 
+    const supervisorView = await isCenterAdminFor(req, center._id.toString());
+    const activatedOnly =
+      req.query.activated === '1' || req.query.activated === 'true' || !supervisorView;
+    if (activatedOnly) {
+      filter.openForRegistration = true;
+    }
+
     const levels = sortLevels(
-      (await Level.find(filter).select('fullName shortName order track centerId').lean()) as LevelLean[]
+      (await Level.find(filter).select('fullName shortName order track centerId openForRegistration').lean()) as LevelLean[]
     );
 
     const countMap = await getStudentCountsByLevel(
@@ -125,7 +153,7 @@ export async function getLevelById(req: Request, res: Response): Promise<void> {
     }
 
     const level = (await Level.findOne({ _id: id, centerId: req.user.centerId })
-      .select('fullName shortName order track centerId')
+      .select('fullName shortName order track centerId openForRegistration')
       .lean()) as LevelLean | null;
 
     if (!level) {
@@ -218,8 +246,19 @@ export async function createLevel(req: Request, res: Response): Promise<void> {
       sendError(res, 'ترتيب المستوى يجب أن يكون رقماً صحيحاً موجباً', 400);
       return;
     }
+    if (levelTrack === 'dawa' && !isValidLevelOrder(levelTrack, parsedOrder)) {
+      sendError(res, 'سلّم الدعوة من دعوة ١ إلى دعوة ٤', 400);
+      return;
+    }
 
     const centerId = req.user.centerId;
+    if (levelTrack === 'dawa') {
+      const center = await Center.findById(centerId).select('specializations').lean();
+      if (!center?.specializations?.includes('dawa')) {
+        sendError(res, 'سلّم الدعوة متاح لمراكز تخصص الدعوة فقط', 400);
+        return;
+      }
+    }
     const existing = await Level.findOne({ centerId, track: levelTrack, order: parsedOrder });
     if (existing) {
       sendError(res, 'يوجد مستوى بنفس الترتيب في هذا المسار', 409);
@@ -232,6 +271,7 @@ export async function createLevel(req: Request, res: Response): Promise<void> {
       fullName: trimmedFullName,
       shortName: optionalTrimmed(shortName, 60),
       order: parsedOrder,
+      openForRegistration: false,
     });
 
     sendSuccess(res, formatLevel(level.toObject() as LevelLean, 0), 201);
@@ -241,6 +281,46 @@ export async function createLevel(req: Request, res: Response): Promise<void> {
       return;
     }
     console.error('[createLevel]', err);
+    sendError(res, 'حدث خطأ في الخادم', 500);
+  }
+}
+
+export async function updateLevelRegistration(req: Request, res: Response): Promise<void> {
+  try {
+    if (!req.user?.centerId) {
+      sendError(res, 'غير مصرح', 403);
+      return;
+    }
+
+    const id = paramId(req.params.id);
+    if (!mongoose.isValidObjectId(id)) {
+      sendError(res, 'معرّف المستوى غير صالح', 400);
+      return;
+    }
+
+    const openForRegistration = (req.body as { openForRegistration?: unknown }).openForRegistration;
+    if (typeof openForRegistration !== 'boolean') {
+      sendError(res, 'حدّدي إن كان المستوى مفعّلاً للتسجيل', 400);
+      return;
+    }
+
+    const level = await Level.findOneAndUpdate(
+      { _id: id, centerId: req.user.centerId },
+      { $set: { openForRegistration } },
+      { returnDocument: 'after' }
+    )
+      .select('fullName shortName order track centerId openForRegistration')
+      .lean();
+
+    if (!level) {
+      sendError(res, 'لم يُعثر على المستوى', 404);
+      return;
+    }
+
+    const counts = await getStudentCountsByLevel(req.user.centerId, [level._id]);
+    sendSuccess(res, formatLevel(level as LevelLean, counts.get(level._id.toString()) ?? 0));
+  } catch (err) {
+    console.error('[updateLevelRegistration]', err);
     sendError(res, 'حدث خطأ في الخادم', 500);
   }
 }

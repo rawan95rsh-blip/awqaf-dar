@@ -106,7 +106,7 @@ export default function StudentSessionScreen() {
         </View>
         <View style={styles.flex}>
           <Text variant="eyebrow" color="accentStrong">
-            {subjectName(session.subjectIndex)}
+            {session.subjectIndex < 7 ? subjectName(session.subjectIndex) : session.title.split(" — ")[0] || subjectName(session.subjectIndex)}
           </Text>
           <Text variant="title" accessibilityRole="header" style={cancelled ? styles.strike : undefined}>
             {session.title}

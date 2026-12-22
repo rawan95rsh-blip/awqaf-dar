@@ -9,11 +9,23 @@ export const levelQueryKeys = {
   students: (levelId: string) => ["level-students", levelId] as const,
 };
 
-export async function fetchLevelsByCenter(centerId: string, track?: LevelTrack): Promise<LevelListItem[]> {
+export async function fetchLevelsByCenter(
+  centerId: string,
+  track?: LevelTrack,
+  options?: { activatedOnly?: boolean }
+): Promise<LevelListItem[]> {
   return (
     (await request(() =>
-      apiClient.get<ApiSuccess<LevelListItem[]>>("/api/levels", { params: { centerId, track } })
+      apiClient.get<ApiSuccess<LevelListItem[]>>("/api/levels", {
+        params: { centerId, track, ...(options?.activatedOnly ? { activated: "1" } : {}) },
+      })
     )) ?? []
+  );
+}
+
+export function updateLevelRegistration(levelId: string, openForRegistration: boolean): Promise<LevelDetail> {
+  return request(() =>
+    apiClient.patch<ApiSuccess<LevelDetail>>(`/api/levels/${levelId}`, { openForRegistration })
   );
 }
 

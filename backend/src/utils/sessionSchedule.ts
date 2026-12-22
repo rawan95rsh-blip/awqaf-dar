@@ -31,6 +31,7 @@ export async function materializeOfferSessions(
   const firstDay = startOfCenterDay(from);
 
   for (const offer of offers) {
+    if (offer.weekday == null) continue;
     const start = parseTimeHHMM(offer.startTime);
     const end = parseTimeHHMM(offer.endTime);
     if (!start || !end) continue;

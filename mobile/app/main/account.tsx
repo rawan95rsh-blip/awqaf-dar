@@ -22,11 +22,10 @@ import { changePassword, fetchAccount, mapAccountToUser, updateAccount, type Acc
 import { useAuth } from "@/src/context/AuthContext";
 import { PASSWORD_HINT, validatePassword } from "@/src/constants/domain";
 import { formatPhone, toLatinDigits } from "@/src/constants/phone";
+import { validateOptionalEmail } from "@/src/constants/email";
 import BiometricSwitch from "@/src/components/center/BiometricSwitch";
 
 const ACCOUNT_KEY = ["account"] as const;
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 /** بيانات المشرفة (الاسم والبريد) — الهاتف للعرض فقط لأنه اسم الدخول */
 function ProfileForm({ account }: { account: AccountResponse }) {
   const toast = useToast();
@@ -58,7 +57,8 @@ function ProfileForm({ account }: { account: AccountResponse }) {
   const save = () => {
     const next: typeof errors = {};
     if (name.trim().length < 3) next.name = "اكتبي اسم المشرفة";
-    if (email.trim() && !EMAIL_REGEX.test(email.trim())) next.email = "البريد الإلكتروني غير صالح";
+    const emailError = validateOptionalEmail(email);
+    if (emailError) next.email = emailError;
     setErrors(next);
     if (Object.keys(next).length) return;
     mutation.mutate();

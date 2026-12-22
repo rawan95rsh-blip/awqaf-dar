@@ -27,6 +27,7 @@ import { fetchGrades, gradesQueryKeys, saveGradesBulk } from "@/src/api/grades";
 import { fetchGradeWeights, settingsQueryKeys } from "@/src/api/settings";
 import { studentQueryKeys } from "@/src/api/students";
 import { SUBJECT_NAMES, subjectName } from "@/src/constants/domain";
+import { classOffersQueryKeys, listClassOffers } from "@/src/api/classOffers";
 import type { GradeBreakdown } from "@/src/types/grades";
 import { useAuth } from "@/src/context/AuthContext";
 import { exportWorkbook } from "@/src/utils/excel";
@@ -50,8 +51,7 @@ export default function GradesScreen() {
   const params = useLocalSearchParams<{ levelId: string; subjectIndex: string }>();
   const levelId = params.levelId ?? "";
   const parsed = Number.parseInt(params.subjectIndex ?? "0", 10);
-  const subjectIdx = Number.isInteger(parsed) && parsed >= 0 && parsed < SUBJECT_NAMES.length ? parsed : 0;
-  const name = subjectName(subjectIdx);
+  const subjectIdx = Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
 
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -81,6 +81,15 @@ export default function GradesScreen() {
     queryFn: () => fetchGrades(levelId, subjectIdx),
     enabled: !!levelId,
   });
+  const offersQuery = useQuery({
+    queryKey: classOffersQueryKeys.list({ levelId }),
+    queryFn: () => listClassOffers({ levelId }),
+    enabled: !!levelId && subjectIdx >= SUBJECT_NAMES.length,
+  });
+  const name =
+    subjectIdx < SUBJECT_NAMES.length
+      ? subjectName(subjectIdx)
+      : (offersQuery.data ?? []).find((offer) => offer.subjectIndex === subjectIdx)?.subjectName || subjectName(subjectIdx);
   // الخادم يتحقق من الدرجات مقابل أوزان المركز — نستخدم نفسها كحدود عليا
   const weightsQuery = useQuery({ queryKey: settingsQueryKeys.gradeWeights, queryFn: fetchGradeWeights });
   const weights = weightsQuery.data ?? DEFAULT_WEIGHTS;

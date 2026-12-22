@@ -32,6 +32,12 @@ const TRACK_SECTIONS: Array<{ track: LevelTrack; title: string; subtitle: string
     empty: "لا توجد مستويات تمهيدي بعد",
   },
   {
+    track: "dawa",
+    title: "مستويات الدعوة",
+    subtitle: "من دعوة ١ إلى دعوة ٤",
+    empty: "لا توجد مستويات دعوة بعد",
+  },
+  {
     track: "mutor",
     title: "مستويات المطور",
     subtitle: "من مطور أول إلى مطور ثامن",
@@ -109,7 +115,9 @@ export default function LevelsTabScreen() {
           <ErrorState message={(levelsQuery.error as Error).message} onRetry={() => levelsQuery.refetch()} />
         </Section>
       ) : (
-        TRACK_SECTIONS.map((section) => {
+        TRACK_SECTIONS.filter(
+          (section) => section.track !== "dawa" || levels.some((level) => level.track === "dawa")
+        ).map((section) => {
           const trackLevels = levelsOfTrack(levels, section.track);
           return (
             <Section

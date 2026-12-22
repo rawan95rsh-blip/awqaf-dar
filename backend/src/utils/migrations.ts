@@ -10,8 +10,10 @@ import { levelFullName, levelShortName } from '../constants/tracks';
 /**
  * ترحيل بيانات آمن ومتكرر (idempotent) يعمل عند تشغيل الخادم:
  * 1) المستويات: إضافة الحقل track وتحويل «التمهيدي» القديم (order 0) إلى «تمهيدي أول»
- * 2) إنشاء سلّم التمهيدي ١–٦ والمطور ١–٨ لكل مركز نشط
+ * 2) إنشاء سلّم التمهيدي ١–٦ والمطور ١–٨ لكل مركز نشط، وسلّم الدعوة ١–٤ لمراكز تخصص الدعوة
  * 3) الطالبات في التمهيدي يصبح مسارهن «تمهيدي»
+ * 4) المستويات الحالية تبقى مفتوحة للتسجيل حتى لا تختفي من نسخة المتجر الحالية.
+ *    المستوى الجديد يبدأ غير مفعّل حتى تفعّله المشرفة.
  */
 export async function runStartupMigrations(): Promise<void> {
   // يجب إسقاط الفهرس القديم {centerId, order} قبل التحويل
@@ -47,6 +49,11 @@ export async function runStartupMigrations(): Promise<void> {
     level.fullName = levelFullName('preparatory', 1);
     await level.save();
   }
+
+  await Level.updateMany(
+    { openForRegistration: { $exists: false } },
+    { $set: { openForRegistration: true } }
+  );
 
   const centers = await Center.find({ status: 'active' }).select('_id').lean();
   for (const center of centers) {

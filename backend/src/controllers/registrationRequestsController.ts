@@ -170,7 +170,9 @@ export async function submitRegistrationRequest(req: Request, res: Response): Pr
       return;
     }
 
-    const placement = await resolvePlacement(center._id, input.track, input.levelId, input.courseIds);
+    const placement = await resolvePlacement(center._id, input.track, input.levelId, input.courseIds, {
+      requireActivated: true,
+    });
     if (!placement.ok) {
       sendError(res, placement.error, 400);
       return;

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { radius, space } from "@/src/theme";
 import {
   Badge,
@@ -29,7 +29,7 @@ import LevelStudentRow from "@/src/components/levels/LevelStudentRow";
 import SubjectGrid from "@/src/components/levels/SubjectGrid";
 import { TRACK_ICONS, studentsCountLabel } from "@/src/components/levels/helpers";
 import { useAuth } from "@/src/context/AuthContext";
-import { fetchLevelById, fetchLevelStudents, levelQueryKeys } from "@/src/api/levels";
+import { fetchLevelById, fetchLevelStudents, levelQueryKeys, updateLevelRegistration } from "@/src/api/levels";
 import { classOffersQueryKeys, listClassOffers } from "@/src/api/classOffers";
 import { PERFORMANCE, STUDENT_TYPE_LABELS, TRACK_LABELS } from "@/src/constants/domain";
 import { formatPhone } from "@/src/constants/phone";
@@ -50,6 +50,7 @@ export default function LevelScreen() {
   const router = useRouter();
   const toast = useToast();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const centerName = user?.centerProfile?.nameAr ?? "المركز";
 
   const [search, setSearch] = useState("");
@@ -72,12 +73,21 @@ export default function LevelScreen() {
     queryFn: () => listClassOffers({ levelId }),
     enabled: !!levelId,
   });
+  const registrationMutation = useMutation({
+    mutationFn: (openForRegistration: boolean) => updateLevelRegistration(levelId, openForRegistration),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(levelQueryKeys.detail(levelId), updated);
+      void queryClient.invalidateQueries({ queryKey: ["levels"] });
+      toast.success(updated.openForRegistration ? "المستوى مفعّل للتسجيل" : "أُوقف تفعيل المستوى للتسجيل");
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "تعذّر تحديث التفعيل"),
+  });
 
   const students = useMemo(() => studentsQuery.data ?? [], [studentsQuery.data]);
   const offers = useMemo(
     () =>
       [...(offersQuery.data ?? [])].sort(
-        (a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime)
+        (a, b) => (a.weekday ?? 99) - (b.weekday ?? 99) || a.startTime.localeCompare(b.startTime)
       ),
     [offersQuery.data]
   );
@@ -196,6 +206,21 @@ export default function LevelScreen() {
           tone={level.track === "preparatory" ? "accent" : "primary"}
           icon={TRACK_ICONS[level.track]}
         />
+        <Card style={styles.gap2}>
+          <Text variant="bodyStrong">
+            {level.openForRegistration ? "مفعّل للتسجيل" : "غير مفعّل للتسجيل"}
+          </Text>
+          <Text variant="caption" color="textSecondary">
+            الطالبة ترى المستويات المفعّلة فقط. تفعيل المستوى يكفي للتسجيل، والمواد والوقت والمعلمة تأتي لاحقاً.
+          </Text>
+          <Button
+            variant={level.openForRegistration ? "secondary" : "primary"}
+            onPress={() => registrationMutation.mutate(!level.openForRegistration)}
+            loading={registrationMutation.isPending}
+          >
+            {level.openForRegistration ? "إيقاف التفعيل" : "تفعيل للتسجيل"}
+          </Button>
+        </Card>
         <View style={styles.stats}>
           <StatTile label="طالبة" value={studentCount} icon="account-group-outline" />
           <StatTile

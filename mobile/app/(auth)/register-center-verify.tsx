@@ -87,7 +87,7 @@ export default function RegisterCenterVerifyScreen() {
       verifyMutation.reset();
       setCode("");
       if (__DEV__ && r.devCode) setDevCode(r.devCode);
-      toast.success(r.message || "تم إرسال رمز جديد");
+      toast.success(r.message || "تم تجديد رمز التفعيل");
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -117,7 +117,7 @@ export default function RegisterCenterVerifyScreen() {
         <EmptyState
           icon="phone-alert-outline"
           title="لم نجد رقم التسجيل"
-          description="ابدئي تسجيل المركز من جديد ليصلكِ رمز التحقق."
+          description="ابدئي تسجيل المركز من جديد، ثم أدخلي رمز التفعيل."
           actionLabel="تسجيل مركز جديد"
           onAction={backToRegister}
         />
@@ -156,7 +156,7 @@ export default function RegisterCenterVerifyScreen() {
           أدخلي رمز التحقق
         </Text>
         <Text variant="body" color="textSecondary" align="center">
-          أرسلنا رمزاً من 4 أرقام برسالة نصية إلى
+          رمز التفعيل من 4 أرقام يصدر من مطورة التطبيق. أدخليه لهذا الحساب
         </Text>
         <Text variant="headline" align="center" tabular>
           {formatPhone(phone)}
@@ -191,7 +191,7 @@ export default function RegisterCenterVerifyScreen() {
 
         <View style={styles.resend}>
           <Text variant="caption" color="textSecondary">
-            لم يصلكِ الرمز؟
+            انتهت صلاحية الرمز؟ جدّديه ثم أدخلي الرمز نفسه.
           </Text>
           <Button
             variant="ghost"
@@ -201,12 +201,12 @@ export default function RegisterCenterVerifyScreen() {
             loading={resendMutation.isPending}
             disabled={!canResend}
             accessibilityLabel={
-              canResend ? "إعادة إرسال الرمز" : `إعادة الإرسال متاحة بعد ${countdown.remaining} ثانية`
+              canResend ? "تجديد الرمز" : `تجديد الرمز متاح بعد ${countdown.remaining} ثانية`
             }
           >
             {canResend || resendMutation.isPending
-              ? "إعادة إرسال الرمز"
-              : `إعادة الإرسال بعد ${formatSeconds(countdown.remaining)}`}
+              ? "تجديد الرمز"
+              : `تجديد الرمز بعد ${formatSeconds(countdown.remaining)}`}
           </Button>
         </View>
       </View>

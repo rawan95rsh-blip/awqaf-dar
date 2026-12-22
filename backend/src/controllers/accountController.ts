@@ -7,6 +7,7 @@ import {
   isDigitsOnlyPassword,
   PASSWORD_DIGITS_ERROR_AR,
 } from '../utils/password';
+import { checkOptionalEmail } from '../utils/email';
 
 function formatAccountResponse(user: NonNullable<Request['user']>, center: CenterDocument | null) {
   return {
@@ -82,16 +83,16 @@ export async function updateAccount(req: Request, res: Response): Promise<void> 
     }
 
     if (email !== undefined) {
-      const normalizedEmail = email.trim().toLowerCase();
-      if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-        sendError(res, 'البريد الإلكتروني غير صالح', 400);
+      const emailCheck = await checkOptionalEmail(email);
+      if (!emailCheck.ok) {
+        sendError(res, emailCheck.message, 400);
         return;
       }
 
       await User.findByIdAndUpdate(req.user._id, {
-        email: normalizedEmail || undefined,
+        email: emailCheck.email,
       });
-      req.user.email = normalizedEmail || undefined;
+      req.user.email = emailCheck.email;
     }
 
     sendSuccess(res, formatAccountResponse(req.user, center));

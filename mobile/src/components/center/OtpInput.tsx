@@ -33,6 +33,8 @@ const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpInput(
     blur: () => inputRef.current?.blur(),
   }));
 
+  const compact = length > 4;
+
   const handleChange = (text: string) => {
     const digits = toLatinDigits(text).slice(0, length);
     onChange(digits);
@@ -47,7 +49,7 @@ const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpInput(
       accessibilityLabel={`رمز التحقق — ${value.length} من ${length} أرقام`}
       style={styles.wrap}
     >
-      <View style={styles.row}>
+      <View style={[styles.row, compact && styles.rowCompact]}>
         {Array.from({ length }).map((_, i) => {
           const char = value[i] ?? "";
           const isActive = focused && i === Math.min(value.length, length - 1);
@@ -56,13 +58,14 @@ const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpInput(
               key={i}
               style={[
                 styles.box,
+                compact && styles.boxCompact,
                 !!char && styles.boxFilled,
                 isActive && styles.boxActive,
                 error && styles.boxError,
                 disabled && styles.boxDisabled,
               ]}
             >
-              <Text variant="title" tabular style={styles.char}>
+              <Text variant="title" tabular style={[styles.char, compact && styles.charCompact]}>
                 {char}
               </Text>
             </View>
@@ -108,6 +111,9 @@ const styles = StyleSheet.create({
   boxActive: { borderColor: colors.primary, borderWidth: 2 },
   boxError: { borderColor: colors.danger, backgroundColor: colors.dangerSoft },
   boxDisabled: { opacity: 0.6 },
+  rowCompact: { gap: space[2] },
+  boxCompact: { width: 44, height: 56 },
   char: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 40 },
+  charCompact: { fontSize: 22, lineHeight: 30 },
   hidden: { position: "absolute", width: 1, height: 1, opacity: 0 },
 });

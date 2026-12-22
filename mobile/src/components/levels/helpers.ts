@@ -25,20 +25,24 @@ export function studentsCountLabel(count: number): string {
 export const TRACK_ICONS: Record<LevelTrack, IconName> = {
   preparatory: "sprout-outline",
   mutor: "book-open-page-variant-outline",
+  dawa: "send-outline",
 };
 
-export const TRACK_RANGES: Record<LevelTrack, number> = { preparatory: 6, mutor: 8 };
+export const TRACK_RANGES: Record<LevelTrack, number> = { preparatory: 6, mutor: 8, dawa: 4 };
 
 const ORDINALS = ["أول", "ثاني", "ثالث", "رابع", "خامس", "سادس", "سابع", "ثامن", "تاسع", "عاشر"] as const;
+const DAWA_DIGITS = ["١", "٢", "٣", "٤"] as const;
 
-/** مطابق لتسمية الخادم: «تمهيدي أول» / «مطور ثامن» */
+/** مطابق لتسمية الخادم: «تمهيدي أول» / «مطور ثامن» / «دعوة ١» */
 export function suggestedShortName(track: LevelTrack, order: number): string {
+  if (track === "dawa") return `دعوة ${DAWA_DIGITS[order - 1] ?? order}`;
   const prefix = track === "preparatory" ? "تمهيدي" : "مطور";
   return `${prefix} ${ORDINALS[order - 1] ?? order}`;
 }
 
-/** مطابق لتسمية الخادم: «المستوى التمهيدي الأول» / «المستوى الأول مطور» */
+/** مطابق لتسمية الخادم: «المستوى التمهيدي الأول» / «المستوى الأول مطور» / «المستوى دعوة ١» */
 export function suggestedFullName(track: LevelTrack, order: number): string {
+  if (track === "dawa") return `المستوى دعوة ${DAWA_DIGITS[order - 1] ?? order}`;
   const ordinal = ORDINALS[order - 1] ?? String(order);
   return track === "preparatory" ? `المستوى التمهيدي ال${ordinal}` : `المستوى ال${ordinal} مطور`;
 }

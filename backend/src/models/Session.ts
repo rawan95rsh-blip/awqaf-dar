@@ -36,7 +36,7 @@ const sessionSchema = new Schema(
     zoomUrl: { type: String, trim: true },
     zoomMeetingId: { type: String, trim: true },
     zoomPasscode: { type: String, trim: true },
-    teacherName: { type: String, trim: true, maxlength: 120 },
+    teacherName: { type: String, trim: true, maxlength: 120, default: '' },
     notes: { type: String, trim: true, maxlength: 1000 },
     status: {
       type: String,

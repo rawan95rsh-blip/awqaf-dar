@@ -1,6 +1,6 @@
 /**
  * ثوابت المجال — مطابقة للخادم.
- * المسارات: تمهيدي (١–٦) / مطور (١–٨) / دورات / أخرى
+ * المسارات: تمهيدي (١–٦) / مطور (١–٨) / دعوة (١–٤) / دورات / أخرى
  */
 import type { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { Tone } from "@/src/theme";
@@ -11,13 +11,14 @@ export type SelectOption = { id: string; label: string; description?: string };
 
 // ———— المسارات والمستويات ————
 
-export type LevelTrack = "preparatory" | "mutor";
+export type LevelTrack = "preparatory" | "mutor" | "dawa";
 export type StudentTrack = LevelTrack | "courses" | "other";
 export type ClassTrack = LevelTrack | "courses";
 
 export const TRACK_LABELS: Record<StudentTrack, string> = {
   preparatory: "تمهيدي",
   mutor: "مطور",
+  dawa: "دعوة",
   courses: "دورات",
   other: "أخرى",
 };
@@ -25,6 +26,7 @@ export const TRACK_LABELS: Record<StudentTrack, string> = {
 export const TRACK_OPTIONS: Array<{ id: StudentTrack; label: string; description: string; icon: IconName }> = [
   { id: "preparatory", label: "تمهيدي", description: "من تمهيدي أول إلى سادس", icon: "sprout-outline" },
   { id: "mutor", label: "مطور", description: "من مطور أول إلى ثامن", icon: "book-open-page-variant-outline" },
+  { id: "dawa", label: "دعوة", description: "من دعوة ١ إلى دعوة ٤", icon: "send-outline" },
   { id: "courses", label: "دورات", description: "دورات علمية قصيرة", icon: "certificate-outline" },
   { id: "other", label: "أخرى", description: "مسار آخر توضّحينه", icon: "dots-horizontal-circle-outline" },
 ];
@@ -32,11 +34,23 @@ export const TRACK_OPTIONS: Array<{ id: StudentTrack; label: string; description
 export const CLASS_TRACK_LABELS: Record<ClassTrack, string> = {
   preparatory: "تمهيدي",
   mutor: "مطور",
+  dawa: "دعوة",
   courses: "دورة",
 };
 
-export function trackRequiresLevel(track: StudentTrack | null | undefined): track is LevelTrack {
-  return track === "preparatory" || track === "mutor";
+export function trackRequiresLevel(track: StudentTrack | ClassTrack | null | undefined): track is LevelTrack {
+  return track === "preparatory" || track === "mutor" || track === "dawa";
+}
+
+export function levelFieldLabel(track: LevelTrack | null | undefined): string {
+  if (track === "preparatory") return "مستوى التمهيدي";
+  if (track === "dawa") return "مستوى الدعوة";
+  return "مستوى المطور";
+}
+
+export function tracksForCenter(specializations: string[] | undefined): typeof TRACK_OPTIONS {
+  const hasDawa = (specializations ?? []).includes("dawa");
+  return TRACK_OPTIONS.filter((option) => option.id !== "dawa" || hasDawa);
 }
 
 // ———— المؤهل الدراسي ————
@@ -182,7 +196,7 @@ export const SUBJECT_ICONS: IconName[] = [
 ];
 
 export function subjectName(index: number): string {
-  return SUBJECT_NAMES[index] ?? SUBJECT_NAMES[0];
+  return SUBJECT_NAMES[index] ?? "مادة أخرى";
 }
 
 export const WEEKDAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"] as const;

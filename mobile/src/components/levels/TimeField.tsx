@@ -24,16 +24,18 @@ export default function TimeField({
   value,
   onChange,
   error,
+  required = true,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   error?: string | null;
+  required?: boolean;
 }) {
   return (
     <TextField
       label={label}
-      required
+      required={required}
       value={value}
       onChangeText={(text) => onChange(cleanTimeInput(text))}
       onBlur={() => onChange(completeTime(value))}

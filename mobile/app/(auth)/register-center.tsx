@@ -21,6 +21,7 @@ import BrandMark from "@/src/components/BrandMark";
 import { registerCenter, setPendingRegistrationPhone } from "@/src/api/auth";
 import { PASSWORD_HINT, validatePassword } from "@/src/constants/domain";
 import { DEFAULT_COUNTRY, toInternational, toLatinDigits, validatePhone } from "@/src/constants/phone";
+import { validateOptionalEmail } from "@/src/constants/email";
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -34,8 +35,6 @@ const SPECIALIZATIONS: Array<ChoiceOption<Specialization> & { icon: IconName }> 
   { id: "courses", label: "دورات", icon: "certificate-outline" },
   { id: "siraj", label: "سراج منير", icon: "white-balance-sunny" },
 ];
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Form = {
   centerName: string;
@@ -63,7 +62,8 @@ function validate(form: Form, phoneError: string | null): Errors {
   const e: Errors = {};
   if (form.centerName.trim().length < 3) e.centerName = "اكتبي اسم المركز";
   if (form.supervisorName.trim().length < 3) e.supervisorName = "اكتبي اسم المشرفة";
-  if (form.email.trim() && !EMAIL_REGEX.test(form.email.trim())) e.email = "البريد الإلكتروني غير صالح";
+  const emailError = validateOptionalEmail(form.email);
+  if (emailError) e.email = emailError;
   if (phoneError) e.phone = phoneError;
   const pass = validatePassword(form.password);
   if (pass) e.password = pass;
@@ -72,7 +72,7 @@ function validate(form: Form, phoneError: string | null): Errors {
   return e;
 }
 
-/** تسجيل مركز جديد ← رمز تحقق برسالة نصية */
+/** تسجيل مركز جديد ← رمز تفعيل تعطيه مطورة التطبيق */
 export default function RegisterCenterScreen() {
   const router = useRouter();
   const supervisorRef = useRef<TextInput>(null);
@@ -123,10 +123,10 @@ export default function RegisterCenterScreen() {
       footer={
         <View style={styles.footer}>
           <Button size="lg" fullWidth icon="arrow-left" iconPosition="end" loading={mutation.isPending} onPress={submit}>
-            متابعة وإرسال رمز التحقق
+            متابعة إلى رمز التفعيل
           </Button>
-          <Button variant="ghost" fullWidth onPress={() => router.replace("/(auth)/login" as Href)}>
-            لديكِ حساب؟ تسجيل الدخول
+          <Button variant="ghost" fullWidth onPress={() => router.replace("/(auth)/login?method=phone" as Href)}>
+            لديكِ حساب؟ دخول المشرفة
           </Button>
         </View>
       }
@@ -186,7 +186,7 @@ export default function RegisterCenterScreen() {
         </Card>
       </Section>
 
-      <Section title="بيانات الدخول" subtitle="سيصلكِ رمز تحقق على رقم الهاتف لتفعيل الحساب">
+      <Section title="بيانات الدخول" subtitle="رمز التفعيل من 4 أرقام يصدر من مطورة التطبيق">
         <Card padding={4} style={styles.card}>
           <PhoneField
             required

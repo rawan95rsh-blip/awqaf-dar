@@ -23,18 +23,20 @@ export function gradeTone(total: number): Tone {
 
 export default function SubjectGradeCard({
   subjectIndex,
+  subjectName: customName,
   total,
   label,
   breakdown,
 }: {
   subjectIndex: number;
+  subjectName?: string;
   total: number;
   label: string;
   breakdown: GradeBreakdown;
 }) {
   const tone = gradeTone(total);
   const t = toneColors[tone];
-  const name = subjectName(subjectIndex);
+  const name = customName?.trim() || subjectName(subjectIndex);
   const clamped = Math.max(0, Math.min(100, total));
 
   return (

@@ -498,7 +498,7 @@ export async function updateSession(req: Request, res: Response): Promise<void> 
       session.teacherName =
         typeof teacherName === 'string' && teacherName.trim()
           ? teacherName.trim()
-          : undefined;
+          : '';
     }
     if (notes !== undefined) {
       session.notes =

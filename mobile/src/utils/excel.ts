@@ -107,15 +107,18 @@ function todayLabel(): string {
 // ———— الجدول الأسبوعي ————
 
 export function weeklyScheduleSheets(offers: ClassOfferItem[], centerName: string, scopeLabel = "المركز"): SheetSpec[] {
-  const sorted = [...offers].sort((a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime));
-  const times = Array.from(new Set(sorted.map((o) => `${o.startTime}–${o.endTime}`))).sort();
-  const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => sorted.some((o) => o.weekday === d));
+  const sorted = [...offers].sort(
+    (a, b) => (a.weekday ?? 99) - (b.weekday ?? 99) || a.startTime.localeCompare(b.startTime)
+  );
+  const scheduled = sorted.filter((o) => o.weekday != null && o.startTime && o.endTime);
+  const times = Array.from(new Set(scheduled.map((o) => `${o.startTime}–${o.endTime}`))).sort();
+  const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => scheduled.some((o) => o.weekday === d));
   const usedDays = days.length ? days : [0, 1, 2, 3, 4];
 
   const grid: Cell[][] = times.map((slot) => [
     slot.split("–").map(formatHHMM).join(" – "),
     ...usedDays.map((day) =>
-      sorted
+      scheduled
         .filter((o) => o.weekday === day && `${o.startTime}–${o.endTime}` === slot)
         .map((o) => `${o.subjectName}${o.levelLabel ? ` (${o.levelLabel})` : ""} — ${o.teacherName}`)
         .join("\n")
@@ -144,13 +147,13 @@ export function weeklyScheduleSheets(offers: ClassOfferItem[], centerName: strin
         { header: "النوع", width: 10 },
       ],
       rows: sorted.map((o) => [
-        WEEKDAYS[o.weekday],
-        formatHHMM(o.startTime),
-        formatHHMM(o.endTime),
+        o.weekday == null ? "بدون موعد" : WEEKDAYS[o.weekday],
+        o.startTime ? formatHHMM(o.startTime) : "",
+        o.endTime ? formatHHMM(o.endTime) : "",
         o.subjectName,
         TRACK_LABELS[o.track],
         o.levelLabel ?? "عام",
-        o.teacherName,
+        o.teacherName.trim() || "بدون معلمة",
         MODE_LABELS[o.mode],
       ]),
     },

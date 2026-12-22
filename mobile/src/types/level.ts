@@ -8,6 +8,7 @@ export interface LevelListItem {
   track: LevelTrack;
   centerId?: string;
   studentCount?: number;
+  openForRegistration?: boolean;
 }
 
 export type LevelDetail = LevelListItem & { centerId: string; studentCount: number };

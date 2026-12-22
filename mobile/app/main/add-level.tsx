@@ -32,11 +32,12 @@ import { TRACK_LABELS, type LevelTrack } from "@/src/constants/domain";
 
 const TRACK_CHOICES: Array<{ id: LevelTrack; label: string; description: string; icon: (typeof TRACK_ICONS)[LevelTrack] }> = [
   { id: "preparatory", label: "تمهيدي", description: "سلّم من 6 مستويات", icon: TRACK_ICONS.preparatory },
+  { id: "dawa", label: "دعوة", description: "سلّم من 4 مستويات", icon: TRACK_ICONS.dawa },
   { id: "mutor", label: "مطور", description: "سلّم من 8 مستويات", icon: TRACK_ICONS.mutor },
 ];
 
 function isLevelTrack(value: unknown): value is LevelTrack {
-  return value === "preparatory" || value === "mutor";
+  return value === "preparatory" || value === "mutor" || value === "dawa";
 }
 
 type Errors = Partial<Record<"track" | "order" | "fullName", string>>;
@@ -66,12 +67,22 @@ export default function AddLevelScreen() {
     () => (track ? levelsOfTrack(levelsQuery.data ?? [], track) : []),
     [levelsQuery.data, track]
   );
+  const trackChoices = useMemo(
+    () =>
+      TRACK_CHOICES.filter(
+        (choice) => choice.id !== "dawa" || (levelsQuery.data ?? []).some((level) => level.track === "dawa")
+      ),
+    [levelsQuery.data]
+  );
 
   /** الترتيبات المتاحة: الفراغات في السلّم + الترتيب التالي بعد آخر مستوى */
   const freeOrders = useMemo(() => {
     if (!track) return [];
     const taken = new Set(existing.map((l) => l.order));
-    const upper = Math.max(TRACK_RANGES[track], ...existing.map((l) => l.order)) + 1;
+    const upper =
+      track === "dawa"
+        ? TRACK_RANGES.dawa
+        : Math.max(TRACK_RANGES[track], ...existing.map((l) => l.order), 0) + 1;
     const free: number[] = [];
     for (let n = 1; n <= upper; n += 1) if (!taken.has(n)) free.push(n);
     return free;
@@ -141,7 +152,7 @@ export default function AddLevelScreen() {
         <ChoiceCards
           label="المسار"
           required
-          options={TRACK_CHOICES}
+          options={trackChoices}
           value={track}
           onChange={(value) => {
             setTrack(value);

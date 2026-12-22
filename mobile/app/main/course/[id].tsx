@@ -52,7 +52,7 @@ export default function CourseScreen() {
     () =>
       (offersQuery.data ?? [])
         .filter((o) => course && o.subjectName.trim() === course.name.trim())
-        .sort((a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime)),
+        .sort((a, b) => (a.weekday ?? 99) - (b.weekday ?? 99) || a.startTime.localeCompare(b.startTime)),
     [offersQuery.data, course]
   );
 

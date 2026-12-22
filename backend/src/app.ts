@@ -25,6 +25,7 @@ import filesRoutes from './routes/files';
 import './models/Center';
 import './models/User';
 import './models/VerificationCode';
+import './models/PasswordResetCode';
 import './models/Level';
 import './models/Student';
 import './models/RegistrationRequest';

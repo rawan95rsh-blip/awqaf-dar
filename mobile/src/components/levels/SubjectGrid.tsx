@@ -15,13 +15,22 @@ export default function SubjectGrid({
 }) {
   return (
     <View style={styles.grid}>
-      {SUBJECT_NAMES.map((name, index) => {
+      {[
+        ...SUBJECT_NAMES.map((name, index) => ({ name, index })),
+        ...Array.from(
+          new Map(
+            offers
+              .filter((offer) => offer.subjectIndex >= SUBJECT_NAMES.length)
+              .map((offer) => [offer.subjectIndex, offer.subjectName])
+          ).entries()
+        ).map(([index, name]) => ({ name, index })),
+      ].map(({ name, index }) => {
         const subjectOffers = offers.filter((o) => o.subjectIndex === index);
         const teachers = Array.from(new Set(subjectOffers.map((o) => o.teacherName).filter(Boolean)));
-        const meta = teachers.length ? teachers.join("، ") : "لا فصل مجدول";
+        const meta = teachers.length ? teachers.join("، ") : subjectOffers.length ? "بدون معلمة" : "لا فصل مجدول";
         return (
           <Pressable
-            key={name}
+            key={`${index}-${name}`}
             onPress={() => onOpen(index)}
             accessibilityRole="button"
             accessibilityLabel={`مادة ${name} — ${meta}`}

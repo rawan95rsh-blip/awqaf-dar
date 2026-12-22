@@ -5,6 +5,7 @@ import { Grade } from '../models/Grade';
 import { Level } from '../models/Level';
 import { Student } from '../models/Student';
 import { SUBJECT_COUNT } from '../constants/subjects';
+import { ClassOffer } from '../models/ClassOffer';
 import { getGradeLabel } from '../constants/grades';
 import { sendError, sendSuccess } from '../utils/response';
 import { ACTIVE_STUDENT_FILTER } from '../utils/studentActive';
@@ -72,9 +73,26 @@ export async function getGradesheet(req: Request, res: Response): Promise<void> 
       byStudent.set(key, map);
     }
 
+    const customOffers = await ClassOffer.find({
+      centerId: req.user.centerId,
+      levelId: level._id,
+      subjectIndex: { $gte: SUBJECT_COUNT },
+    })
+      .select('subjectIndex subjectName')
+      .lean();
+    const customSubjects = Array.from(
+      new Map(customOffers.map((offer) => [offer.subjectIndex, offer.subjectName])).entries()
+    )
+      .sort((a, b) => a[0] - b[0])
+      .map(([subjectIndex, name]) => ({ subjectIndex, name }));
+    const subjectColumns = [
+      ...SUBJECT_NAMES_AR.map((name, subjectIndex) => ({ subjectIndex, name })),
+      ...customSubjects,
+    ];
+
     const rows = students.map((student, index) => {
       const map = byStudent.get(student._id.toString()) ?? new Map();
-      const subjects = Array.from({ length: SUBJECT_COUNT }, (_, subjectIndex) => {
+      const subjects = subjectColumns.map(({ subjectIndex }) => {
         const grade = map.get(subjectIndex);
         return grade
           ? { subjectIndex, total: grade.total, label: grade.label, breakdown: grade.breakdown }
@@ -93,7 +111,7 @@ export async function getGradesheet(req: Request, res: Response): Promise<void> 
         sum,
         average,
         label: average == null ? null : getGradeLabel(average),
-        complete: recorded.length === SUBJECT_COUNT,
+        complete: recorded.length === subjectColumns.length,
       };
     });
 
@@ -104,7 +122,7 @@ export async function getGradesheet(req: Request, res: Response): Promise<void> 
         shortName: level.shortName ?? level.fullName,
         track: level.track ?? 'mutor',
       },
-      subjects: SUBJECT_NAMES_AR.map((name, subjectIndex) => ({ subjectIndex, name })),
+      subjects: subjectColumns,
       isFinal: (level.track ?? 'mutor') === 'mutor',
       generatedAt: new Date().toISOString(),
       rows,

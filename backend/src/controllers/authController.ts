@@ -10,6 +10,7 @@ import { signToken } from '../utils/token';
 import type { UserDocument } from '../models/User';
 import { ensureDefaultLevelsForCenter } from '../utils/centerLevels';
 import { parsePhoneInput, phoneLookupCandidates } from '../utils/phone';
+import { checkOptionalEmail } from '../utils/email';
 import {
   isDigitsOnlyPassword,
   PASSWORD_DIGITS_ERROR_AR,
@@ -75,15 +76,7 @@ async function buildLoginResponse(user: UserDocument) {
   };
 }
 
-/**
- * مؤقت لمراجعة آبل. الرمز ثابت وتعرفه المطوّرة، ولا يُرسل برسالة.
- * بعد نزول التطبيق: امسحي هذا الثابت ليرجع رمز عشوائي يُطبع في سجل السيرفر فقط.
- */
-const REVIEW_CENTER_CODE = '4826';
-const REVIEW_CODE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-
 function generateVerificationCode(): string {
-  if (REVIEW_CENTER_CODE) return REVIEW_CENTER_CODE;
   if (process.env.NODE_ENV === 'development') {
     return process.env.DEV_VERIFICATION_CODE ?? '7890';
   }
@@ -91,8 +84,7 @@ function generateVerificationCode(): string {
 }
 
 function verificationExpiry(): Date {
-  const ttl = REVIEW_CENTER_CODE ? REVIEW_CODE_TTL_MS : 15 * 60 * 1000;
-  return new Date(Date.now() + ttl);
+  return new Date(Date.now() + 15 * 60 * 1000);
 }
 
 const VALID_SPECIALIZATIONS = ['mutor', 'dawa', 'atruja', 'courses', 'siraj'] as const;
@@ -171,10 +163,12 @@ export async function registerCenter(req: Request, res: Response): Promise<void>
     const trimmedSupervisorName = supervisorName.trim();
     const validSpecs = specializations as string[];
     const passwordHash = await bcrypt.hash(password, 10);
-    const email =
-      typeof req.body.email === 'string' && req.body.email.trim()
-        ? req.body.email.trim().toLowerCase()
-        : undefined;
+    const emailCheck = await checkOptionalEmail(req.body.email);
+    if (!emailCheck.ok) {
+      sendError(res, emailCheck.message, 400);
+      return;
+    }
+    const email = emailCheck.email;
 
     const existingUser = await User.findOne({ phone: normalizedPhone });
     // تسجيل سابق لم يكتمل التحقق منه — نسمح بإعادة المحاولة بدل حظر الرقم للأبد

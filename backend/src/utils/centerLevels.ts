@@ -1,8 +1,8 @@
 import type { Types } from 'mongoose';
+import { Center } from '../models/Center';
 import { Level } from '../models/Level';
 import {
   LEVEL_TRACK_RANGES,
-  LEVEL_TRACKS,
   levelFullName,
   levelShortName,
   type LevelTrack,
@@ -16,10 +16,10 @@ export type LevelSeed = {
   order: number;
   shortName: string;
   fullName: string;
+  openForRegistration: boolean;
 };
 
-/** سلّم المستويات الافتراضي: تمهيدي ١–٦ ثم مطور ١–٨ */
-export const DEFAULT_LEVELS: LevelSeed[] = LEVEL_TRACKS.flatMap((track) => {
+function seedsForTrack(track: LevelTrack): LevelSeed[] {
   const { min, max } = LEVEL_TRACK_RANGES[track];
   const items: LevelSeed[] = [];
   for (let order = min; order <= max; order += 1) {
@@ -28,16 +28,29 @@ export const DEFAULT_LEVELS: LevelSeed[] = LEVEL_TRACKS.flatMap((track) => {
       order,
       shortName: levelShortName(track, order),
       fullName: levelFullName(track, order),
+      openForRegistration: false,
     });
   }
   return items;
-});
+}
+
+/** سلّم المستويات الافتراضي: تمهيدي ١–٦ ثم مطور ١–٨ */
+export const DEFAULT_LEVELS: LevelSeed[] = [...seedsForTrack('preparatory'), ...seedsForTrack('mutor')];
+
+/** سلّم الدعوة: دعوة ١–٤، ويُنشأ فقط إذا كان تخصص المركز دعوة */
+export const DAWA_LEVELS: LevelSeed[] = seedsForTrack('dawa');
 
 /** ينشئ المستويات الناقصة فقط — لا يغيّر أسماء عدّلها المركز */
 export async function ensureDefaultLevelsForCenter(centerId: Types.ObjectId): Promise<void> {
+  const center = await Center.findById(centerId).select('specializations').lean();
+  const seeds = [...DEFAULT_LEVELS];
+  if (center?.specializations?.includes('dawa')) {
+    seeds.push(...DAWA_LEVELS);
+  }
+
   const existing = await Level.find({ centerId }).select('track order').lean();
   const keys = new Set(existing.map((level) => `${level.track ?? 'mutor'}:${level.order}`));
-  const missing = DEFAULT_LEVELS.filter((seed) => !keys.has(`${seed.track}:${seed.order}`));
+  const missing = seeds.filter((seed) => !keys.has(`${seed.track}:${seed.order}`));
   if (!missing.length) return;
   await Level.insertMany(
     missing.map((seed) => ({ ...seed, centerId })),
@@ -49,7 +62,7 @@ export async function ensureDefaultLevelsForCenter(centerId: Types.ObjectId): Pr
 export const ensureAllDefaultLevelsForCenter = ensureDefaultLevelsForCenter;
 export const ensureGeneralLevelsForCenter = ensureDefaultLevelsForCenter;
 
-/** المستوى التالي في السلّم: تمهيدي سادس ← مطور أول */
+/** المستوى التالي في السلّم: تمهيدي سادس ← مطور أول. دعوة ٤ آخر سلّم الدعوة */
 export async function findNextLevel(
   centerId: Types.ObjectId,
   current: { track?: string | null; order: number }

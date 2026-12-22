@@ -19,11 +19,12 @@ export interface ClassOfferItem {
   subjectName: string;
   subjectIndex: number;
   mode: ClassMode;
-  weekday: number;
+  weekday: number | null;
   weekdayLabel: string;
   startTime: string;
   endTime: string;
   teacherName: string;
+  hasSchedule?: boolean;
   gradeWeights: {
     attendance: number;
     shortExam: number;
@@ -43,10 +44,10 @@ export interface CreateClassOfferPayload {
   /** رقم المادة (0–6) — يُرسل صراحةً حتى لا يعتمد الخادم على تهجئة الاسم */
   subjectIndex?: number;
   mode: ClassMode;
-  weekday: number;
-  startTime: string;
-  endTime: string;
-  teacherName: string;
+  weekday?: number | null;
+  startTime?: string;
+  endTime?: string;
+  teacherName?: string;
   gradeWeights: {
     attendance: number;
     shortExam: number;
