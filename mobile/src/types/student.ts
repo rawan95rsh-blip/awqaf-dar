@@ -30,6 +30,7 @@ export interface StudentListItem {
   id: string;
   fullName: string;
   idNumber: string;
+  studentCode?: string;
   gender?: Gender;
   phone: string;
   phoneDisplay?: string;

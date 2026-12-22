@@ -53,7 +53,7 @@ export async function getGradesheet(req: Request, res: Response): Promise<void> 
       ...ACTIVE_STUDENT_FILTER,
       enrollmentStatus: { $ne: 'suspended' },
     })
-      .select('fullName idNumber enrollmentStatus')
+      .select('fullName idNumber studentCode enrollmentStatus')
       .sort({ fullName: 1 })
       .lean();
 
@@ -106,6 +106,7 @@ export async function getGradesheet(req: Request, res: Response): Promise<void> 
         studentId: student._id.toString(),
         fullName: student.fullName,
         idNumber: student.idNumber,
+        studentCode: student.studentCode ?? '',
         subjects,
         recordedCount: recorded.length,
         sum,

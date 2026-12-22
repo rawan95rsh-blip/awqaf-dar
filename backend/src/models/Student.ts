@@ -48,6 +48,13 @@ const studentSchema = new Schema(
       default: 'enrolled',
     },
     phone: { type: String, required: true, trim: true, match: PHONE_STORED_REGEX },
+    /** رقم خاص من أربع خانات، فريد داخل المركز، ولا يُعاد استخدامه */
+    studentCode: {
+      type: String,
+      trim: true,
+      match: /^\d{4}$/,
+      default: null,
+    },
     dob: { type: Date, required: true },
     /** مستوى التمهيدي/المطور — فارغ لمسار الدورات أو «أخرى» */
     levelId: { type: Schema.Types.ObjectId, ref: 'Level', default: null },
@@ -62,6 +69,10 @@ const studentSchema = new Schema(
 
 studentSchema.index({ centerId: 1, fullName: 1 });
 studentSchema.index({ levelId: 1 });
+studentSchema.index(
+  { centerId: 1, studentCode: 1 },
+  { unique: true, partialFilterExpression: { studentCode: { $type: 'string' } } }
+);
 /** هوية فريدة للطالبات النشطات فقط — المحذوفة كلياً لا تمنع إعادة التسجيل */
 studentSchema.index(
   { idNumber: 1 },

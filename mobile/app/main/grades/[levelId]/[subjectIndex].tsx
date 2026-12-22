@@ -114,7 +114,7 @@ export default function GradesScreen() {
   const visible = useMemo(() => {
     const q = search.trim();
     return students.filter((s) => {
-      if (q && !s.fullName.includes(q) && !s.idNumber.includes(q)) return false;
+      if (q && !s.fullName.includes(q) && !s.idNumber.includes(q) && !(s.studentCode ?? "").includes(q)) return false;
       if (filter === "missing") return !draft[s.id];
       if (filter === "changed") return changedIds.has(s.id);
       return true;
@@ -176,6 +176,7 @@ export default function GradesScreen() {
             columns: [
               { header: "م", width: 5 },
               { header: "اسم الطالبة", width: 28 },
+              { header: "الرقم الخاص", width: 12 },
               { header: "الرقم المدني", width: 15 },
               ...WEIGHT_FIELDS.map((f) => ({ header: `${f.label} (${weights[f.key]})`, width: 13 })),
               { header: "المجموع", width: 9 },
@@ -186,6 +187,7 @@ export default function GradesScreen() {
               return [
                 i + 1,
                 s.fullName,
+                s.studentCode ?? "",
                 s.idNumber,
                 ...WEIGHT_FIELDS.map((f) => (b ? b[f.key] : "")),
                 b ? totalOf(b) : "",
@@ -250,7 +252,7 @@ export default function GradesScreen() {
         }}
       />
       {students.length > 8 ? (
-        <SearchBar value={search} onChangeText={setSearch} placeholder="ابحثي بالاسم أو الرقم المدني" />
+        <SearchBar value={search} onChangeText={setSearch} placeholder="ابحثي بالاسم أو الرقم المدني أو الرقم الخاص" />
       ) : null}
     </View>
   ) : null;

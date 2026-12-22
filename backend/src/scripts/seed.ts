@@ -19,6 +19,7 @@ import { Course } from '../models/Course';
 import { calculateGradeTotal, getGradeLabel } from '../constants/grades';
 import { ensureDefaultLevelsForCenter } from '../utils/centerLevels';
 import { runStartupMigrations } from '../utils/migrations';
+import { allocateNextStudentCode } from '../utils/studentCode';
 import { centerDateKey } from '../utils/timezone';
 import { DEMO_CENTER_NAME, DEMO_ID_PREFIX, DEMO_PHONE_PREFIX } from './demoData';
 
@@ -85,9 +86,10 @@ async function seed(): Promise<void> {
     const idNumber = demoIdNumber(i);
     const level = i % 3 === 0 ? prep1 : mutor1;
     const phone = i === 1 ? STUDENT_PHONE : `${DEMO_PHONE_PREFIX}${String(100 + i)}`;
-    const student =
-      (await Student.findOne({ idNumber, deletedAt: null })) ??
-      (await Student.create({
+    let student = await Student.findOne({ idNumber, deletedAt: null });
+    if (!student) {
+      student = await Student.create({
+        studentCode: await allocateNextStudentCode(center._id),
         fullName: `طالبة تجريبية ${i}`,
         idNumber,
         gender: 'female',
@@ -103,7 +105,11 @@ async function seed(): Promise<void> {
         homeAddress: { area: 'منطقة تجريبية', block: String(i) },
         courseIds: i % 2 ? [course._id] : [],
         enrollmentHistory: [{ action: 'registered', at: new Date() }],
-      }));
+      });
+    } else if (!student.studentCode) {
+      student.studentCode = await allocateNextStudentCode(center._id);
+      await student.save();
+    }
     if (!(await User.exists({ studentId: student._id }))) {
       await User.create({
         phone,

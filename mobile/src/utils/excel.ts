@@ -176,6 +176,7 @@ export function gradesheetSheets(sheet: Gradesheet, centerName: string): SheetSp
     columns: [
       { header: "م", width: 5 },
       { header: "اسم الطالبة", width: 28 },
+      { header: "الرقم الخاص", width: 12 },
       { header: "الرقم المدني", width: 15 },
       ...subjectHeaders,
       { header: "المجموع", width: 10 },
@@ -186,6 +187,7 @@ export function gradesheetSheets(sheet: Gradesheet, centerName: string): SheetSp
     rows: sheet.rows.map((row) => [
       row.index,
       row.fullName,
+      row.studentCode ?? "",
       row.idNumber,
       ...row.subjects.map((s) => (s ? s.total : "")),
       row.recordedCount ? row.sum : "",

@@ -14,6 +14,7 @@ import { ACTIVE_STUDENT_FILTER } from '../utils/studentActive';
 import { ensureDefaultLevelsForCenter } from '../utils/centerLevels';
 import { updateFilesMetadata } from '../utils/fileStorage';
 import { optionalTrimmed, paramId } from '../utils/validation';
+import { resolveStudentCodeForCenter } from '../utils/studentCode';
 import { notifyUsers } from '../services/pushService';
 
 type TransferLean = {
@@ -337,6 +338,7 @@ export async function approveTransfer(req: Request, res: Response): Promise<void
 
     const fromCenterId = student.centerId;
     student.centerId = centerId;
+    student.studentCode = await resolveStudentCodeForCenter(centerId, student.studentCode);
     student.levelId = targetLevelId;
     student.set('courseIds', []); // الدورات خاصة بكل مركز
     student.enrollmentStatus = 'enrolled';

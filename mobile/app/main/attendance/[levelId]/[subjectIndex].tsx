@@ -96,7 +96,9 @@ export default function AttendanceScreen() {
   const visible = useMemo(() => {
     const q = search.trim();
     if (!q) return students;
-    return students.filter((s) => s.fullName.includes(q) || s.idNumber.includes(q));
+    return students.filter(
+      (s) => s.fullName.includes(q) || s.idNumber.includes(q) || (s.studentCode ?? "").includes(q)
+    );
   }, [students, search]);
 
   const counts = useMemo(() => {
@@ -254,7 +256,7 @@ export default function AttendanceScreen() {
             ) : null}
           </View>
           {students.length > 8 ? (
-            <SearchBar value={search} onChangeText={setSearch} placeholder="ابحثي بالاسم أو الرقم المدني" />
+            <SearchBar value={search} onChangeText={setSearch} placeholder="ابحثي بالاسم أو الرقم المدني أو الرقم الخاص" />
           ) : null}
         </>
       ) : null}

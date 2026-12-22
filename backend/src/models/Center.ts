@@ -39,6 +39,8 @@ const centerSchema = new Schema(
       enum: ['pending', 'active'],
       default: 'pending',
     },
+    /** آخر رقم خاص صدر لطالبة في هذا المركز */
+    studentCodeSeq: { type: Number, default: 0, min: 0, max: 9999 },
   },
   { timestamps: true }
 );

@@ -94,7 +94,9 @@ export default function LevelScreen() {
   const filtered = useMemo(() => {
     const q = search.trim();
     if (!q) return students;
-    return students.filter((s) => s.fullName.includes(q) || s.idNumber.includes(q));
+    return students.filter(
+      (s) => s.fullName.includes(q) || s.idNumber.includes(q) || (s.studentCode ?? "").includes(q)
+    );
   }, [students, search]);
 
   const level = levelQuery.data;
@@ -162,6 +164,7 @@ export default function LevelScreen() {
             columns: [
               { header: "م", width: 5 },
               { header: "اسم الطالبة", width: 28 },
+              { header: "الرقم الخاص", width: 12 },
               { header: "الرقم المدني", width: 15 },
               { header: "الهاتف", width: 16 },
               { header: "مستجدة/مستمرة", width: 13 },
@@ -172,6 +175,7 @@ export default function LevelScreen() {
             rows: students.map((s: StudentListItem, i) => [
               i + 1,
               s.fullName,
+              s.studentCode ?? "",
               s.idNumber,
               formatPhone(s.phone).replace("‎", ""),
               s.studentType ? STUDENT_TYPE_LABELS[s.studentType] : "",
@@ -296,7 +300,7 @@ export default function LevelScreen() {
           <View style={styles.toolbar}>
             {students.length > 8 ? (
               <View style={styles.flex}>
-                <SearchBar value={search} onChangeText={setSearch} placeholder="ابحثي بالاسم أو الرقم المدني" />
+                <SearchBar value={search} onChangeText={setSearch} placeholder="ابحثي بالاسم أو الرقم المدني أو الرقم الخاص" />
               </View>
             ) : (
               <View style={styles.flex} />

@@ -29,6 +29,7 @@ import {
 import { deleteFileSafe } from '../utils/fileStorage';
 import { DOCUMENT_KINDS } from '../models/shared';
 import { escapeRegex, optionalTrimmed, paramId } from '../utils/validation';
+import { allocateNextStudentCode } from '../utils/studentCode';
 import { notifyUsers } from '../services/pushService';
 
 const STATUS_FILTERS: StudentStatusValue[] = ['regular', 'frequent_absence', 'warning', 'excellent'];
@@ -124,9 +125,11 @@ export async function createStudent(req: Request, res: Response): Promise<void> 
     });
 
     const passwordHash = await bcrypt.hash(password, 10);
+    const studentCode = await allocateNextStudentCode(req.user.centerId);
 
     const student = await Student.create({
       _id: studentId,
+      studentCode,
       fullName: input.fullName,
       idNumber: input.idNumber,
       gender: input.gender,
@@ -224,6 +227,7 @@ export async function listStudents(req: Request, res: Response): Promise<void> {
       filter.$or = [
         { fullName: { $regex: escaped, $options: 'i' } },
         { idNumber: { $regex: escaped } },
+        { studentCode: { $regex: escaped } },
         { phone: { $regex: escaped } },
       ];
     }

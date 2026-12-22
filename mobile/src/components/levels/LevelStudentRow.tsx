@@ -38,6 +38,11 @@ function LevelStudentRow({
         <Text variant="bodyStrong" numberOfLines={1}>
           {student.fullName}
         </Text>
+        {student.studentCode ? (
+          <Text variant="caption" color="textSecondary" tabular>
+            {student.studentCode}
+          </Text>
+        ) : null}
         <View style={styles.meta}>
           <Badge label={perf.label} tone={perf.tone} icon={perf.icon} size="sm" />
           {student.studentType === "new" ? <Badge label="مستجدة" tone="info" size="sm" /> : null}

@@ -371,6 +371,93 @@ describe('awqaf-dar API', { skip: !uri ? 'TEST_MONGODB_URI not set' : false }, (
     studentId = approve.body.data.studentId;
   });
 
+  it('assigns a unique 4-digit student code per center and keeps civil-id login', async () => {
+    const first = await api('GET', `/api/students/${studentId}`, { token: centerA.token });
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    assert.match(first.body.data.studentCode, /^\d{4}$/);
+    const firstCode = first.body.data.studentCode as string;
+
+    const mutor1 = levels.find((l) => l.track === 'mutor' && l.order === 1)!;
+    const second = await api('POST', '/api/students', {
+      token: centerA.token,
+      body: {
+        fullName: 'طالبة ثانية',
+        idNumber: '290010100088',
+        gender: 'female',
+        nationality: 'KW',
+        academicLevel: 'university',
+        track: 'mutor',
+        phone: '61230088',
+        countryCode: '965',
+        password: '123456',
+        dob: '1997-01-01',
+        levelId: mutor1.id,
+      },
+    });
+    assert.equal(second.status, 201, JSON.stringify(second.body));
+    assert.match(second.body.data.studentCode, /^\d{4}$/);
+    assert.notEqual(second.body.data.studentCode, firstCode);
+    const secondCode = second.body.data.studentCode as string;
+
+    const search = await api('GET', `/api/students?search=${secondCode}`, { token: centerA.token });
+    assert.equal(search.status, 200);
+    assert.equal(search.body.data.length, 1);
+    assert.equal(search.body.data[0].idNumber, '290010100088');
+
+    const other = await api('POST', '/api/students', {
+      token: centerB.token,
+      body: {
+        fullName: 'طالبة مركز آخر',
+        idNumber: '290010100089',
+        gender: 'female',
+        nationality: 'KW',
+        academicLevel: 'university',
+        track: 'mutor',
+        phone: '61230089',
+        countryCode: '965',
+        password: '123456',
+        dob: '1997-02-02',
+        levelId: (await api('GET', `/api/levels?centerId=${centerB.centerId}`, { token: centerB.token })).body.data.find(
+          (l: Json) => l.track === 'mutor' && l.order === 1
+        ).id,
+      },
+    });
+    assert.equal(other.status, 201, JSON.stringify(other.body));
+    assert.match(other.body.data.studentCode, /^\d{4}$/);
+    const otherSearch = await api('GET', `/api/students?search=${other.body.data.studentCode}`, {
+      token: centerA.token,
+    });
+    assert.equal(
+      otherSearch.body.data.some((s: Json) => s.idNumber === '290010100089'),
+      false
+    );
+
+    await mongoose.connection.db!.collection('students').updateOne(
+      { idNumber: '290010100089' },
+      { $set: { studentCode: firstCode } }
+    );
+    const reused = await api('GET', `/api/students/${other.body.data.id}`, { token: centerB.token });
+    assert.equal(reused.status, 200, JSON.stringify(reused.body));
+    assert.equal(reused.body.data.studentCode, firstCode);
+    assert.equal(first.body.data.studentCode, firstCode);
+
+    const login = await api('POST', '/api/auth/login', {
+      body: { idNumber: '290010100011', password: '123456' },
+    });
+    assert.equal(login.status, 200, JSON.stringify(login.body));
+    assert.equal(login.body.data.user.studentProfile.idNumber, '290010100011');
+
+    const extraIds = [second.body.data.id, other.body.data.id];
+    for (const id of extraIds) {
+      const doc = await mongoose.connection.db!.collection('students').findOne({
+        _id: new mongoose.Types.ObjectId(id),
+      });
+      if (!doc) continue;
+      await mongoose.connection.db!.collection('users').deleteMany({ studentId: doc._id });
+      await mongoose.connection.db!.collection('students').deleteOne({ _id: doc._id });
+    }
+  });
+
   it('logs the student in with civil ID and with phone + country code', async () => {
     const byId = await api('POST', '/api/auth/login', {
       body: { idNumber: '290010100011', password: '123456' },
@@ -489,6 +576,7 @@ describe('awqaf-dar API', { skip: !uri ? 'TEST_MONGODB_URI not set' : false }, (
     assert.equal(sheet.status, 200);
     assert.equal(sheet.body.data.subjects.length, 7);
     assert.equal(sheet.body.data.rows[0].subjects[3].total, 95);
+    assert.match(sheet.body.data.rows[0].studentCode, /^\d{4}$/);
     assert.equal(sheet.body.data.isFinal, true);
 
     const today = new Date().toISOString().slice(0, 10);

@@ -8,6 +8,7 @@ export interface GradesheetRow {
   studentId: string;
   fullName: string;
   idNumber: string;
+  studentCode?: string;
   subjects: Array<{
     subjectIndex: number;
     total: number;

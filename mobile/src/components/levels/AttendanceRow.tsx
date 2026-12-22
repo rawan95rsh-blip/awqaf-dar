@@ -41,7 +41,9 @@ function AttendanceRow({
             {student.fullName}
           </Text>
           <Text variant="micro" color="textMuted" tabular numberOfLines={1}>
-            {`نسبة الحضور ${student.attendancePercent == null ? "—" : `${student.attendancePercent}%`}`}
+            {[student.studentCode, `نسبة الحضور ${student.attendancePercent == null ? "—" : `${student.attendancePercent}%`}`]
+              .filter(Boolean)
+              .join(" · ")}
           </Text>
         </View>
         {changed ? <View style={styles.changedDot} accessibilityLabel="تعديل غير محفوظ" /> : null}

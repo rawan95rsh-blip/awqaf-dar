@@ -26,7 +26,7 @@ function GradeRow({ row, subjectCount, last }: { row: GradesheetRow; subjectCoun
           {row.fullName}
         </Text>
         <Text variant="micro" color={row.complete ? "success" : "textMuted"}>
-          {recorded}
+          {[row.studentCode, recorded].filter(Boolean).join(" · ")}
         </Text>
       </View>
       <View style={styles.score}>

@@ -23,6 +23,7 @@ import {
 import { deleteFileSafe, updateFilesMetadata } from '../utils/fileStorage';
 import { DOCUMENT_LABELS_AR } from '../models/shared';
 import { paramId } from '../utils/validation';
+import { allocateNextStudentCode } from '../utils/studentCode';
 
 type RequestLean = {
   _id: mongoose.Types.ObjectId;
@@ -382,7 +383,10 @@ export async function approveRegistrationRequest(req: Request, res: Response): P
       return;
     }
 
+    const studentCode = await allocateNextStudentCode(request.centerId);
+
     const student = await Student.create({
+      studentCode,
       fullName: request.fullName,
       idNumber: request.idNumber,
       gender: request.gender ?? 'female',

@@ -52,6 +52,7 @@ export type StudentWithLevel = {
   trackNote?: string | null;
   enrollmentStatus?: string | null;
   phone: string;
+  studentCode?: string | null;
   dob: Date;
   levelId?: PopulatedLevel | mongoose.Types.ObjectId | null;
   centerId: mongoose.Types.ObjectId;
@@ -127,6 +128,7 @@ export function formatStudentListItem(student: StudentWithLevel, stats?: Student
     id: student._id.toString(),
     fullName: student.fullName,
     idNumber: student.idNumber,
+    studentCode: student.studentCode ?? '',
     gender: student.gender ?? 'female',
     phone: student.phone,
     phoneDisplay: formatPhoneForDisplay(student.phone),

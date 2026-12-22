@@ -127,6 +127,7 @@ export default function StudentsScreen() {
             columns: [
               { header: "م", width: 5 },
               { header: "الاسم", width: 28 },
+              { header: "الرقم الخاص", width: 12 },
               { header: "الرقم المدني", width: 15 },
               { header: "الهاتف", width: 16 },
               { header: "المسار", width: 10 },
@@ -141,6 +142,7 @@ export default function StudentsScreen() {
             rows: students.map((s, i) => [
               i + 1,
               s.fullName,
+              s.studentCode ?? "",
               s.idNumber,
               formatPhone(s.phone).replace("‎", ""),
               TRACK_LABELS[s.track] ?? s.track,
@@ -165,7 +167,7 @@ export default function StudentsScreen() {
 
   const listHeader = (
     <View style={styles.headerBlock}>
-      <SearchBar value={search} onChangeText={setSearch} placeholder="ابحثي بالاسم أو الرقم المدني أو الهاتف" />
+      <SearchBar value={search} onChangeText={setSearch} placeholder="ابحثي بالاسم أو الرقم المدني أو الرقم الخاص" />
       <View style={styles.filterRow}>
         <View style={styles.flex}>
           <FilterBar options={quickOptions} value={quick} onChange={setQuick} />
@@ -322,7 +324,7 @@ function StudentRow({ student, onPress }: { student: StudentListItem; onPress: (
           {student.fullName}
         </Text>
         <Text variant="caption" color="textSecondary" numberOfLines={1} tabular>
-          {[student.levelShortName || TRACK_LABELS[student.track], student.idNumber].join(" · ")}
+          {[student.levelShortName || TRACK_LABELS[student.track], student.studentCode, student.idNumber].filter(Boolean).join(" · ")}
         </Text>
         <View style={styles.badges}>
           {inactive ? (

@@ -39,6 +39,11 @@ function GradeRow({
           </Text>
           {changed ? <Badge label="غير محفوظ" tone="accent" size="sm" /> : null}
         </View>
+        {student.studentCode ? (
+          <Text variant="micro" color="textMuted" tabular numberOfLines={1}>
+            {student.studentCode}
+          </Text>
+        ) : null}
         {breakdown ? (
           <Text variant="micro" color="textSecondary" tabular numberOfLines={1}>
             {WEIGHT_FIELDS.map((f) => `${f.short} ${breakdown[f.key]}`).join(" · ")}

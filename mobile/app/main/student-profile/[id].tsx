@@ -360,6 +360,7 @@ export default function StudentProfileScreen() {
 
       <Section title="البيانات الشخصية" action={{ label: "تعديل", icon: "pencil-outline", onPress: () => router.push(`/main/student-edit/${studentId}` as Href) }}>
         <Card padding={4} style={styles.infoCard}>
+          <InfoRow label="الرقم الخاص" value={profile.studentCode || "—"} icon="numeric" selectable />
           <InfoRow label="الرقم المدني" value={profile.idNumber} icon="card-account-details-outline" selectable />
           <InfoRow label="الهاتف" value={formatPhone(profile.phone)} icon="phone-outline" selectable />
           <InfoRow label="تاريخ الميلاد" value={formatDateLong(profile.dob)} icon="cake-variant-outline" />

@@ -5,6 +5,7 @@ import { Session } from '../models/Session';
 import { Student } from '../models/Student';
 import { RegistrationRequest } from '../models/RegistrationRequest';
 import { ensureDefaultLevelsForCenter } from './centerLevels';
+import { assignMissingStudentCodes } from './studentCode';
 import { levelFullName, levelShortName } from '../constants/tracks';
 
 /**
@@ -14,6 +15,7 @@ import { levelFullName, levelShortName } from '../constants/tracks';
  * 3) الطالبات في التمهيدي يصبح مسارهن «تمهيدي»
  * 4) المستويات الحالية تبقى مفتوحة للتسجيل حتى لا تختفي من نسخة المتجر الحالية.
  *    المستوى الجديد يبدأ غير مفعّل حتى تفعّله المشرفة.
+ * 5) كل طالبة بلا رقم خاص تأخذ رقماً من أربع خانات بالتسلسل داخل مركزها.
  */
 export async function runStartupMigrations(): Promise<void> {
   // يجب إسقاط الفهرس القديم {centerId, order} قبل التحويل
@@ -79,4 +81,6 @@ export async function runStartupMigrations(): Promise<void> {
       console.warn(`[migrations] ${model.modelName}.syncIndexes:`, (err as Error).message);
     }
   }
+
+  await assignMissingStudentCodes();
 }
